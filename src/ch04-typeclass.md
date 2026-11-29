@@ -1,12 +1,31 @@
 # 第 4 章 类型类：ad-hoc 多态
 
+<!-- TOC depthfrom:2 -->
+
+- [1. 问题：两种多态](#1-%E9%97%AE%E9%A2%98%E4%B8%A4%E7%A7%8D%E5%A4%9A%E6%80%81)
+  - [1.1. Python实现](#11-python%E5%AE%9E%E7%8E%B0)
+  - [1.2. Haskell 实现](#12-haskell-%E5%AE%9E%E7%8E%B0)
+- [2. 类的语法](#2-%E7%B1%BB%E7%9A%84%E8%AF%AD%E6%B3%95)
+- [3. 与接口的差别](#3-%E4%B8%8E%E6%8E%A5%E5%8F%A3%E7%9A%84%E5%B7%AE%E5%88%AB)
+- [4. HoTT 视角：约束是类型上的结构](#4-hott-%E8%A7%86%E8%A7%92%E7%BA%A6%E6%9D%9F%E6%98%AF%E7%B1%BB%E5%9E%8B%E4%B8%8A%E7%9A%84%E7%BB%93%E6%9E%84)
+- [5. 定律的义务](#5-%E5%AE%9A%E5%BE%8B%E7%9A%84%E4%B9%89%E5%8A%A1)
+- [6. 其他语言与其他类型系统](#6-%E5%85%B6%E4%BB%96%E8%AF%AD%E8%A8%80%E4%B8%8E%E5%85%B6%E4%BB%96%E7%B1%BB%E5%9E%8B%E7%B3%BB%E7%BB%9F)
+  - [6.1. 依值类型](#61-%E4%BE%9D%E5%80%BC%E7%B1%BB%E5%9E%8B)
+  - [6.2. 细化类型](#62-%E7%BB%86%E5%8C%96%E7%B1%BB%E5%9E%8B)
+  - [6.3. 资源、效果与渐进](#63-%E8%B5%84%E6%BA%90%E6%95%88%E6%9E%9C%E4%B8%8E%E6%B8%90%E8%BF%9B)
+  - [6.4. 各自放弃了什么](#64-%E5%90%84%E8%87%AA%E6%94%BE%E5%BC%83%E4%BA%86%E4%BB%80%E4%B9%88)
+- [7. 常见错误](#7-%E5%B8%B8%E8%A7%81%E9%94%99%E8%AF%AF)
+- [8. 练习](#8-%E7%BB%83%E4%B9%A0)
+- [9. 参考文献](#9-%E5%8F%82%E8%80%83%E6%96%87%E7%8C%AE)
+
+<!-- /TOC -->
+
+
 > 状态：试写稿 ｜ 目标 1.4 万字 ｜ 代码：`code/src/Ch04/TypeClass.hs`
 
-第 2 章的 `id :: a -> a` 对每个类型做同一件事。本章处理另一种情形：同一个名字，对不同类型
-做不同的事。这类多态在 Haskell 里由**类型类**（type class）承担。本章说明它的语法、它与
-面向对象接口的差别，以及它的约束在类型论中是什么。
+第 2 章的 `id :: a -> a` 对每个类型做同一件事。本章处理另一种情形：同一个名字，对不同类型做不同的事。这类多态在 Haskell 里由**类型类**（type class）承担。本章说明它的语法、它与面向对象接口的差别，以及它的约束在类型论中是什么。
 
-## 4.1 问题：两种多态
+## 1. 问题：两种多态
 
 先区分两件事。
 
@@ -26,9 +45,9 @@ id x = x
 **ad-hoc 多态**（ad-hoc polymorphism）：同一个名字配多份实现，由类型选择。参数多态无法
 表达这件事——`id` 只有一种行为可写。
 
-### 4.1.1 Python（等其他语言）实现
+### 1.1. Python 实现
 
-Python 用三种方式处理"按类型选实现"。
+Python 用三种方式处理“按类型选实现”。
 
 **第一种：鸭子类型。** 只要有 `describe` 方法就能调用，签名里不写任何约束。
 
@@ -51,11 +70,9 @@ AttributeError: 'WithoutDescribe' object has no attribute 'describe'
 {{#include ../code/python/describe_dispatch.py:protocol}}
 ```
 
-`def f(x: Describable) -> str` 现在能说明 x 需要什么。但协议只作用于类型检查，运行时没有任何
-变化：传一个不带 `describe` 的对象仍然能通过，直到调用时才失败。
+`def f(x: Describable) -> str` 现在能说明 x 需要什么。但协议只作用于类型检查，运行时没有任何变化：传一个不带 `describe` 的对象仍然能通过，直到调用时才失败。
 
-**第三种：`singledispatch`。** 这才是 ad-hoc 多态的直接对应物：按第一个参数的类型查表，
-选择实现。
+**第三种：`singledispatch`。** 这是 ad-hoc 多态的直接对应物：按第一个参数的类型查表，选择实现。
 
 ```python
 {{#include ../code/python/describe_dispatch.py:dispatch}}
@@ -79,12 +96,10 @@ TypeError: no description for int
 | `Protocol` | 静态检查时 | 检查器报错，运行时不报 | 不能 |
 | `singledispatch` | 调用时（查注册表） | 调用时落到默认分支 | 不能 |
 
-第三列是关键。`Container f` 要对"任意的容器类型构造器"写一份实现，而 Python 的类型系统里
-没有高阶类型。类型变量只能代表类型：`int`、`str`、`list[int]` 是类型，裸的 `list` 不是
-类型，因此不能作为类型变量的取值被抽象——`list` 必须先拿到参数才成为类型。这并不是语法
+第三列决定了 `class Container f` 能否写成。`Container f` 要对"任意的容器类型构造器"写一份实现，而 Python 的类型系统里没有高阶类型（higher-kinded type）。三点值得分清。第一，`TypeVar` 的取值范围是**饱和类型**（proper type，kind 为 `*`）：`int`、`str`、`list[int]` 都可以作它的取值，类型构造器 `list` 本身不行——Python 的类型层没有给构造器一个一等表示。第二，裸的 `list` 作类型注解时被解释为 `list[Any]`，不是"列表构造器"；`list[int]` 这样的参数化写法在运行时是 `types.GenericAlias` 对象，也不是 class。第三，运行时可以把 `list` 当值传递（它是 `type` 的实例），但那是值层的对象，不等于类型层的高阶类型。Haskell 的类型变量可以取 `[]`、`Maybe` 这类构造器（kind 不同，见 6.1.1 节），这才使 `class Container f` 成为可能。这不是语法
 缺失，是类型系统的表达力边界。
 
-### 4.1.2 Haskell 实现
+### 1.2. Haskell 实现
 
 Haskell 把"某类型支持哪些操作"写成一个类：
 
@@ -113,7 +128,7 @@ describeAll :: Describable a => [a] -> [String]
 读法是：对任意类型 `a`，若 `a` 是 `Describable` 的实例，则本函数可用。调用点必须能提供这个
 证据，否则编译失败。这与 Python 三种写法都不同：判断发生在编译期，且证据沿调用链传递。
 
-## 4.2 类的语法
+## 2. 类的语法
 
 **超类约束。** 类可以要求实例先满足另一个类：
 
@@ -131,7 +146,7 @@ class Eq a => Ord a where
 ```
 
 `f` 在 `class Container f` 中代表一个类型构造器，`empty :: f a` 对任意 `a` 成立。`[]` 的实例
-把 `f` 取为列表构造器。这正是 Python 三种写法都无法表达的部分。
+把 `f` 取为列表构造器。这是 Python 三种写法都无法表达的部分。
 
 **实例与类型的对应关系。** 一个类可以有多个互不相干的实例，实例之间没有子类型关系：
 
@@ -175,7 +190,7 @@ compare (Person 25 "Zed")   (Person 25 "Amy")  -- GT
 给出的顺序就是错的，必须手写实例。派生给出的是可用的默认值，不是正确的语义。字段顺序一旦
 调整，比较结果随之改变，且不触发任何警告。
 
-## 4.3 与接口的差别
+## 3. 与接口的差别
 
 把类型类当作"Haskell 的接口"，多数时候能猜对用法，但会在四个地方出错。
 
@@ -188,7 +203,7 @@ compare (Person 25 "Zed")   (Person 25 "Amy")  -- GT
 
 第一行的差别在性能与可预测性上都重要：`show x` 的目标实现由 `x` 的静态类型确定，运行时不查
 表。第二行的差别在一致性上重要：一个类型在全程序范围内只有一份 `Show` 实例，不会因为对象
-来自哪个模块而不同。第四行的差别在数据布局上重要：`[Area a]` 是同质数组，没有逐个元素的
+来自哪个模块而不同。第四行的差别在数据布局上重要：`Area a => [a]` 是同质数组，没有逐个元素的
 标签。
 
 反过来，接口有类型类不便表达的能力：把不同实现放进同一个容器、按运行时类型分派、增量地
@@ -197,14 +212,13 @@ compare (Person 25 "Zed")   (Person 25 "Amy")  -- GT
 ◇ **类型类的作用是约束，不是继承。** 接口建立"是一种"的关系，类型类只声明"支持哪些操作"。
 `Circle` 不是 `Area` 的子类型，它只是 `Area` 的一个实例。
 
-## 4.4 HoTT 视角：约束是类型上的结构
+## 4. HoTT 视角：约束是类型上的结构
 
 第 3 章把类型读作空间。在这一读法下，类型类约束是什么？
 
-**定义 4.1（类型类约束）** 一个类型类 $C$ 的约束是对类型的谓词：对每个类型 $a$，$C\,a$ 这个类型要么有元素（存在实例），要么为空（不存在实例）。约束作为类型的一部分出现在签名中，由
-编译器在调用点解析。
+**定义 4.1（类型类约束）** 一个类型类 $C$ 的约束是对类型的谓词：对每个类型 $a$，$C\,a$ 这个类型要么有元素（存在实例），要么为空（不存在实例）。约束作为类型的一部分出现在签名中，由编译器在调用点解析。
 
-`Describable a` 的 kind 是 `Constraint`，因此它本身是一个类型。这与第 3 章的"命题即类型"一致，只不过这里的命题关于类型，而不是关于值。
+`Describable a` 的 kind 是 `Constraint`，因此它本身是一个类型。这与第 3 章的“命题即类型”一致，只不过这里的命题关于类型，而不是关于值。
 
 **定义 4.2（实例的 coherence）** 若对任意类型，程序任何位置至多有一个可用实例，则称该类是 coherent 的。此时"$a$ 是 $C$ 的实例"是一个性质，选择哪个实例不影响结果。
 
@@ -230,14 +244,13 @@ class Combine a where
 
 结合律没有出现在类型里，它写在文档和测试里。Haskell 的类提供的是**结构**（structure）；
 定律是实例作者必须遵守的**义务**，不是数据。义务不是规范术语，规范的说法是定律（law）或
-公理（axiom），软件工程里相近的词是**契约**（contract）。本书用义务强调一件事：编译器不
-检查定律，任何数据里也存不下定律，成立的唯一保证是写实例的人遵守。
+公理（axiom），软件工程里相近的词是**契约**（contract）。本书用义务强调一件事：编译器不检查定律，任何数据里也存不下定律，成立的唯一保证是写实例的人遵守。
 
 🦂 **coherence 即实例空间是命题。** 若一个类的任意两个实例都相等（实例空间是 -1-截断的），那么"`a` 是 `C` 的实例"就是一个性质，选择哪个实例不影响结果。Haskell 原则上保证这一点：实例全局唯一，编译器按类型查表。但这条保证可以被破坏——重叠实例（overlapping instances）与孤儿实例（orphan instances）都能让同一类型在不同模块看到不同实现。因此严格地说，Haskell 的约束是结构而不是性质。
 
 **为什么定律检查不了。** 定律的陈述用到等号：`combine (combine x y) z == combine x (combine y z)`。在 Haskell 里，这个等号属于 `Eq` 类，是一个返回 `Bool` 的判定过程；在第 3 章的意义上，它不是恒等类型。类型系统能检查的是"有没有 `combine`"，不能检查"`combine` 是否结合"。这不是实现上的疏忽，而是 Haskell 没有把恒等类型放进类型系统：`=` 在语言里不是可构造的类型。
 
-## 4.5 定律的义务
+## 5. 定律的义务
 
 **例 4.2（减法不满足结合律）** 把上面的分析落到一个具体反例上。类只声明签名，定律写在注释里：
 
@@ -261,22 +274,22 @@ combine (combine (Diff 1) (Diff 2)) (Diff 3)  -- Diff (-4)
 combine (Diff 1) (combine (Diff 2) (Diff 3))  -- Diff 2
 ```
 
-`1 - (2 - 3) = 2`，而 `(1 - 2) - 3 = -4`。减法不满足结合律，这在算术上人人知道；但写成实例
+`1 - (2 - 3) = 2`，而 `(1 - 2) - 3 = -4`。减法不满足结合律，这是初等算术中的事实；但写成实例
 之后，编译器不会再提醒一次。
 
 抽查只能证伪，不能证明。`associatesOn` 在三个元素上通过，不代表在四个元素上通过，更不代表对
 任意元素成立。定律的证明只能靠人：写在文档里、在 code review 中核对、在需要时用
-等式推理完成。第 7 章的函子定律、第 9 章的单子定律，都是同一类义务。
+等式推理完成。6.2 节的函子定律、第 9 章的单子定律，都是同一类义务。
 
 这一区分也解释了为什么库的文档必须写定律。类型签名说明"能做什么"，定律说明"做了之后能用
 什么等式推理"。前者编译器检查，后者只有文档与测试。
 
-## 4.6 其他语言与其他类型系统
+## 6. 其他语言与其他类型系统
 
 本章以 Python 为对照。类型系统的设计空间远不止"有无静态检查"，这一节列出与 Haskell 关系最近
 的几支，说明它们各自放松或收紧了哪一条。
 
-### 4.6.1 依值类型
+### 6.1. 依值类型
 
 Haskell 的类型不依赖值。`replicate :: Int -> a -> [a]` 的长度只存在于运行时，类型里写不出来。
 **依值类型**（dependent type）把值放进类型：
@@ -301,7 +314,7 @@ replicate : ∀ {A : Set} → (n : Nat) → A → Vec A n
 证明，或把某些检查推迟到运行期；证明与程序共用一套语法，写起来比 Haskell 冗长；类型错误常常
 表现为"证明目标对不上"，而不是"类型不匹配"。
 
-### 4.6.2 细化类型
+### 6.2. 细化类型
 
 **细化类型**（refinement type）在既有类型上加谓词，检查交给 SMT 求解器：
 
@@ -312,7 +325,7 @@ replicate : ∀ {A : Set} → (n : Nat) → A → Vec A n
 能归入可判定片段的约束自动通过，归不进去的拒绝。它与本章的类约束有共同点：签名承担更多信息，
 检查在编译期完成。区别在证据来源——类约束的证据是实例，细化类型的证据由求解器搜索。
 
-### 4.6.3 资源、效果与渐进
+### 6.3. 资源、效果与渐进
 
 **线性类型。** Linear Haskell 用 `a %1 -> b` 表示参数恰好使用一次。它约束资源的用量，与单子
 约束副作用的顺序是两条不同的轴。
@@ -321,9 +334,9 @@ replicate : ∀ {A : Set} → (n : Nat) → A → Vec A n
 概括全部副作用，效果系统逐项列出。
 
 **渐进类型。** TypeScript 与 Python 的 `typing` 允许部分标注：有标注的检查，没标注的放过。
-这是 4.1.1 节三种写法的系统化版本，取舍与 `Protocol` 相同——用检查范围换迁移成本。
+这是 1.1 节三种写法的系统化版本，取舍与 `Protocol` 相同——用检查范围换迁移成本。
 
-### 4.6.4 各自放弃了什么
+### 6.4. 各自放弃了什么
 
 四条轴：类型能否依赖值、等式是否为类型、终止性是否检查、副作用是否写进类型。
 
@@ -333,9 +346,9 @@ replicate : ∀ {A : Set} → (n : Nat) → A → Vec A n
 - Linear Haskell：不依值，用使用次数约束资源。
 
 没有一种组合全面占优。依值与终止性检查带来表达力，代价是检查更慢、写法更长；Haskell 的选择
-是让类型检查保持可判定、错误信息保持短，把等式与定律留给文档（4.5 节）。
+是让类型检查保持可判定、错误信息保持短，把等式与定律留给文档（5 节）。
 
-## 4.7 常见错误
+## 7. 常见错误
 
 **遗漏约束。** 在签名中忘记写约束，或约束不足以确定类型时，编译器的报错形式不同。前者的
 典型信息是：
@@ -379,7 +392,7 @@ Couldn't match expected type 'Shape' with actual type 'Side'
 **以为 `deriving` 派生的是语义。** `deriving Ord` 按字段声明顺序比较，`deriving Eq` 逐字段
 比较。二者都是结构性的，与业务语义无关。字段顺序变化会静默改变比较结果，且不触发任何警告。
 
-## 4.8 练习
+## 8. 练习
 
 1. 为 `Bool`、`Maybe a`、`[a]` 之外的第三种类型写 `Describable` 实例，要求使用默认的
    `describeAll`，并说明默认实现为什么够用。
@@ -392,27 +405,27 @@ Couldn't match expected type 'Shape' with actual type 'Side'
    `True`，并用三个具体值说明。
 6. 构造一个类型，使它同时是 `Combine` 与 `Describable` 的实例，且两个类的定律都成立。
 
-## 参考文献
+## 9. 参考文献
 
-- **Haskell 2010 Language Report.** 第 4 章（声明与绑定）中类型类与实例的语法，本章 4.2 节
+- **Haskell 2010 Language Report.** 第 4 章（声明与绑定）中类型类与实例的语法，本章 2 节
   的规则以此为准；`deriving` 的派生规则见同一章。
 - **The Univalent Foundations Program.** *Homotopy Type Theory: Univalent Foundations of
-  Mathematics*. IAS, 2013. 第 2 章（类型族与恒等类型）、第 3 章（集合与纯命题）。4.4 节的
-  "约束是类型族""实例空间是命题"两个说法取自这两章的约定。
+  Mathematics*. IAS, 2013. 第 2 章（类型族与恒等类型）、第 3 章（集合与纯命题）。4 节的
+  “约束是类型族”“实例空间是命题”两个说法取自这两章的约定。
 - **`base` 文档**：`Data.Eq`、`Data.Ord`、`Data.Semigroup`、`Data.Monoid` 的类声明与文档中的
   定律列表；`Control.Monad` 的单子定律留待第 9 章。
-- **`functools.singledispatch`**（Python 标准库）：4.1.1 节"按类型查表"的实现依据。
+- **`functools.singledispatch`**（Python 标准库）：1.1 节“按类型查表”的实现依据。
 - **Agda**：*Agda User's Manual*（`Vec`、`Set` 与终止性检查）；Bove, Ana; Dybjer, Peter.
-  "Dependent Types at Work." 2009。4.6.1 节的 `Vec` 例子取自此文。
+  "Dependent Types at Work." 2009。6.1 节的 `Vec` 例子取自此文。
 - **Brady, Edwin.** "Idris 2: Quantitative Type Theory in Practice." *ECOOP 2021*.
-  4.6.1 节的定量类型与 `%default total`。
+  6.1 节的定量类型与 `%default total`。
 - **Carneiro, Mario.** "The Type Theory of Lean." 2019. 本地文件
   `~/Folders/Math/Category/slides.pdf`。Lean 4 的 `Prop` 与证明无关取自这份讲稿。
 - **Coq / Rocq**：*Reference Manual*，归纳构造演算与 `Prop`/`Type` 的分层。
 - **Rondon, Patrick M.; Kawaguchi, Ming; Jhala, Ranjit.** "Liquid Types." *PLDI 2008*；
-  `liquidhaskell` 文档。4.6.2 节的细化类型签名。
+  `liquidhaskell` 文档。6.2 节的细化类型签名。
 - **Bernardy, Jean-Philippe; Boespflug, Mathieu; Newton, Ryan R.; Peyton Jones, Simon;
   Spiwack, Arnaud.** "Linear Haskell: Practical Linearity in a Higher-Order Polymorphic
-  Language." *POPL 2018*。4.6.3 节的 `%1 ->`。
+  Language." *POPL 2018*。6.3 节的 `%1 ->`。
 - **Leijen, Daan.** "Koka: Programming with Row Polymorphic Effect Types." 2014.
-  4.6.3 节的效果行。
+  6.3 节的效果行。

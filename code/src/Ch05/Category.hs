@@ -1,10 +1,11 @@
 -- | Chapter 5: a tiny category written out as a table, so the axioms can be
 -- checked by brute force instead of by belief.
 --
--- The objects are @A, B, C@; the arrows form a chain with a shortcut:
+-- The objects are @a, b, c@ (the Haskell constructors @A, B, C@ name them);
+-- the arrows form a chain with a shortcut:
 --
 -- >        AB          BC
--- >   A ------> B ------> C
+-- >   a ------> b ------> c
 -- >    \                  ^
 -- >     \       AC         |
 -- >      +----------------+

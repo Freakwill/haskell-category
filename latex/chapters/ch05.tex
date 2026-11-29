@@ -53,17 +53,20 @@ f . id        = f            -- 右单位
 定义不涉及元素、加法或拓扑。它刻画的是一个带类型的箭头系统，以及该系统上一个可结合的复合
 运算。结构如图：
 
-\begin{lstlisting}
-        f          g
-   a ------> b ------> c
-   |          |          |
-  1_a       1_b        1_c
-   |          |          |
-   v          v          v
-   a          b          c
+\begin{center}
+\begin{tikzpicture}[node distance=3cm, auto]
+  \node (A) at (0,0) {$a$};
+  \node (B) at (3,0) {$b$};
+  \node (C) at (6,0) {$c$};
+  \draw[->] (A) -- node[above] {$f$} (B);
+  \draw[->] (B) -- node[above] {$g$} (C);
+  \draw[->] (A) edge[loop below, min distance=8mm] node[below] {$1_a$} (A);
+  \draw[->] (B) edge[loop below, min distance=8mm] node[below] {$1_b$} (B);
+  \draw[->] (C) edge[loop below, min distance=8mm] node[below] {$1_c$} (C);
+\end{tikzpicture}
+\end{center}
 
-   g . f : a → c 表示先 f 后 g
-\end{lstlisting}
+$g \circ f\colon a \to c$ 表示先 $f$ 后 $g$。
 
 两条公理的作用：结合律保证 \passthrough{\lstinline!f . g . h!} 的括号位置不影响结果，单位律保证每个对象上存在一个
 不改变结果的中性箭头。缺少任何一条，复合都无法作为基本操作使用。
@@ -122,6 +125,54 @@ f . id        = f            -- 右单位
 
 \section{范畴实例}\label{ux8303ux7574ux5b9eux4f8b}
 
+\subsection{偏序集}\label{ux504fux5e8fux96c6}
+
+设 \((P, \leq)\) 为偏序集，构造范畴如下：
+
+\begin{itemize}
+\tightlist
+\item
+  对象：\(P\) 中的元素；
+\item
+  态射：当 \(a \leq b\) 时，\(\mathrm{Hom}(a, b)\) 中恰有一个箭头 \(a \to b\)；否则为空。
+\end{itemize}
+
+恒等箭头对应自反性 \(a \leq a\)；复合对应传递性：由 \(a \leq b\) 与 \(b \leq c\) 得 \(a \leq c\)。
+结合律自动成立，因为同一对对象之间至多一个箭头，两条路径必然给出同一个箭头。
+
+这类范畴的对象多而箭头少：\(n\) 个元素至多 \(n + \binom{n}{2}\) 个箭头，且每对对象之间至多一个。
+信息集中在箭头是否存在。偏序中始对象是最小元，终对象是最大元（当存在时）。
+
+\subsection{幺半群}\label{ux5e7aux534aux7fa4}
+
+设 \((M, \cdot, e)\) 为幺半群，构造范畴如下：
+
+\begin{itemize}
+\tightlist
+\item
+  对象：只有一个，记作 \(\ast\)；
+\item
+  态射：\(M\) 中每个元素 \(m\) 对应一个箭头 \(\ast \to \ast\)；
+\item
+  复合：\(m \circ n = m \cdot n\)；
+\item
+  恒等：\(e\)。
+\end{itemize}
+
+这类范畴的对象只有一个，信息全部集中在箭头的复合方式上。单对象范畴中始对象与终对象都是
+唯一对象 \(\ast\)。
+
+公理有实际约束力。浮点加法不满足结合律：
+
+\begin{lstlisting}[language=Haskell]
+(0.1 + 0.2) + 0.3            -- 0.6000000000000001
+0.1 + (0.2 + 0.3)            -- 0.6
+\end{lstlisting}
+
+两者不等，因此 \((\mathrm{Double}, +, 0)\) 不是幺半群，也不能按上述方式构成单对象范畴。
+这一差别有实际后果：若复合运算是浮点累加，任何依赖括号重排的变换（例如并行求和）都可能改变
+结果。
+
 \subsection{\texorpdfstring{\textbf{Hask}}{Hask}}\label{hask}
 
 对象是 Haskell 的类型，态射是函数，复合是 \passthrough{\lstinline!(.)!}，恒等是 \passthrough{\lstinline!id!}。
@@ -163,54 +214,6 @@ swapIsIso = and
 \end{lstlisting}
 
 \passthrough{\lstinline!swapIsIso!} 在测试中为 \passthrough{\lstinline!True!}。
-
-\subsection{偏序集}\label{ux504fux5e8fux96c6}
-
-设 \((P, \leq)\) 为偏序集，构造范畴如下：
-
-\begin{itemize}
-\tightlist
-\item
-  对象：\(P\) 中的元素；
-\item
-  态射：当 \(a \leq b\) 时，\(\mathrm{Hom}(a, b)\) 中恰有一个箭头 \(a \to b\)；否则为空。
-\end{itemize}
-
-恒等箭头对应自反性 \(a \leq a\)；复合对应传递性：由 \(a \leq b\) 与 \(b \leq c\) 得 \(a \leq c\)。
-结合律自动成立，因为同一对对象之间至多一个箭头，两条路径必然给出同一个箭头。
-
-这类范畴的对象多而箭头少：\(n\) 个元素至多 \(n + \binom{n}{2}\) 个箭头，且每对对象之间至多一个。
-信息集中在箭头是否存在。偏序中始对象是最小元、终对象是最大元（当存在时）。
-
-\subsection{幺半群}\label{ux5e7aux534aux7fa4}
-
-设 \((M, \cdot, e)\) 为幺半群，构造范畴如下：
-
-\begin{itemize}
-\tightlist
-\item
-  对象：只有一个，记作 \(\ast\)；
-\item
-  态射：\(M\) 中每个元素 \(m\) 对应一个箭头 \(\ast \to \ast\)；
-\item
-  复合：\(m \circ n = m \cdot n\)；
-\item
-  恒等：\(e\)。
-\end{itemize}
-
-这类范畴的对象只有一个，信息全部集中在箭头的复合方式上。单对象范畴中始对象与终对象都是
-唯一对象 \(\ast\)。
-
-公理有实际约束力。浮点加法不满足结合律：
-
-\begin{lstlisting}[language=Haskell]
-(0.1 + 0.2) + 0.3            -- 0.6000000000000001
-0.1 + (0.2 + 0.3)            -- 0.6
-\end{lstlisting}
-
-两者不等，因此 \((\mathrm{Double}, +, 0)\) 不是幺半群，也不能按上述方式构成单对象范畴。
-这一差别有实际后果：若复合运算是浮点累加，任何依赖括号重排的变换（例如并行求和）都可能改变
-结果。
 
 \subsection{\texorpdfstring{两类极端与 \textbf{Set}}{两类极端与 Set}}\label{ux4e24ux7c7bux6781ux7aefux4e0e-set}
 
@@ -271,9 +274,9 @@ swapIsIso = and
 
 \begin{center}
 \begin{tikzpicture}[node distance=3cm, auto]
-  \node (A) at (0,0) {$A$};
-  \node (B) at (3,0) {$B$};
-  \node (C) at (6,0) {$C$};
+  \node (A) at (0,0) {$a$};
+  \node (B) at (3,0) {$b$};
+  \node (C) at (6,0) {$c$};
   \draw[->] (A) -- node[above] {$f$} (B);
   \draw[->] (B) -- node[above] {$g$} (C);
   \draw[->] (A) to [bend right=35] node[below] {$h$} (C);
@@ -513,7 +516,7 @@ badFunctorLawHolds = and
 \subsection{\texorpdfstring{\textbf{Hask} 并不严格满足公理}{Hask 并不严格满足公理}}\label{hask-ux5e76ux4e0dux4e25ux683cux6ee1ux8db3ux516cux7406}
 
 \passthrough{\lstinline!undefined :: Int!} 与 \passthrough{\lstinline!seq!} 会使部分等式失效：\passthrough{\lstinline!id . undefined!} 与 \passthrough{\lstinline!undefined!} 在 \passthrough{\lstinline!seq!} 下可
-区分。严格地说，\textbf{Hask} 不满足单位律；结合律仍然成立，因为复合的两侧都化简为同一个 λ（见 6.3.2）。
+区分。严格地说，\textbf{Hask} 不满足单位律；结合律仍然成立，因为复合的两侧都化简为同一个 λ（见 6.2.2）。
 
 本书在使用“\textbf{Hask} 是范畴”时，指的是忽略 \(\bot\) 的近似意义。第 6 章专门讨论这一问题。
 

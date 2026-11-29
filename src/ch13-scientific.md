@@ -2,20 +2,27 @@
 
 > **状态**：试写稿 ｜ **目标**：1.6 万字 ｜ **代码**：`code/src/Ch13/`
 >
-> 写作提示：数组操作、向量/矩阵/线性代数、机器学习、符号计算、自动微分五个主题；w
+> 写作提示：向量 Vector 操作、矩阵/线性代数、机器学习、符号计算、自动微分五个主题；w
 
-本章把科学计算的五件事写成能跑的 Haskell：数组操作、向量与矩阵（线性代数）、
+本章把科学计算的五件事写成能跑的 Haskell：向量操作（Vector）、矩阵（线性代数）、
 机器学习（线性回归）、符号计算（表达式化简与求导）、自动微分（对偶数）。五个
 主题各自独立，共享同一套工具：代数数据类型描述结构，模式匹配与递归描述算法，
 测试断言描述正确性。对照见表 13.1。
 
 | 主题 | 数据 | 核心操作 | 正确性靠什么保证 |
 |---|---|---|---|
-| 数组操作 | `Seq` 向量 | 逐元素运算、点积 | 长度检查 + 测试 |
+| 向量操作 | `Vector`（盒装/非盒装） | 逐元素运算、点积 | 长度检查 + 测试 |
 | 线性代数 | 行向量组成的矩阵 | 转置、矩阵乘向量、矩阵乘 | 单位阵不动点测试 |
 | 机器学习 | 点集、参数对 | 均方误差、梯度下降 | 收敛到闭式解 |
 | 符号计算 | `Expr` 表达式 | 化简、求导 | 对已知导数逐点核对 |
 | 自动微分 | `Dual` 对偶数 | 带导数值的算术 | 与符号求导逐点一致 |
+
+本章的实现只用 `base`、`containers` 与 `vector`，目的是把五个主题的结构写清楚。
+工程中的对应位置分别换成：`vector`（连续内存的数组）、`massiv`（多维数组与并行）、
+`hmatrix`（BLAS/LAPACK 绑定）、`ad`（自动微分）、`sbv` 与 `symengine`（符号计算与
+SMT 求解）。与 Python 生态的对照是 `numpy` 的 `dot`、`scipy` 的 `derivative`、
+`scikit-learn` 的 `LinearRegression`、PyTorch 的 `autograd`；差别在数组的底层表示
+与 GPU 路径，结构不变。
 
 ## 13.1 问题
 
@@ -33,45 +40,49 @@ number），算术运算同时做值与导数的运算。求导不再有步长�
 类型——一个多项式函数定义一次，值与导数一次算出。
 
 三条路在本章都有能跑的代码，并且互相核对：同一个多项式，符号求导、自动微分、
-中心差分在测试里逐点一致。再加上数组与线性代数的两个基础主题（第 2 章的
+中心差分在测试里逐点一致。再加上向量与线性代数的两个基础主题（第 2 章的
 递归与折叠在这里长成向量和矩阵），就是本章的全部内容。
 
-## 13.2 数组操作
+## 13.2 向量操作（Vector）
 
-向量用 `Data.Sequence` 的 `Seq`（第 2 章的队列实现，`containers` 包）。
-点积带长度检查——长度不符是错误，不是静默的错误答案：
+向量用 `vector` 包的 `Data.Vector`，两种存储：盒装 `Vector a`（元素是指针，
+可装任何类型）与非盒装 `Data.Vector.Unboxed.Vector a`（元素连续存放、无指针
+间接，但元素类型要满足 `Unbox` 约束）。数值代码默认用非盒装。点积带长度检查
+——长度不符是错误，不是静默的错误答案：
 
 ```haskell
-{{#include ../code/src/Ch13/Numeric.hs:dot}}
+{{#include ../code/src/Ch13/Vector.hs:dot}}
 ```
 
 ```haskell
-ghci> dot (Seq.fromList [1,2,3]) (Seq.fromList [4,5,6])
+ghci> dot (V.fromList [1,2,3]) (V.fromList [4,5,6])
 32
 ```
 
-`zipWith` 的逐元素运算是数组操作的基本形态，但它的截断语义要当心：长度不一致
-时静默取短边。13.7 节有 `dotTrunc` 的实测输出。`Seq` 的其他操作
-（`Seq.replicate`、`Seq.fromFunction`、`Seq.scanl`）与列表同名函数一一对应，
-长度是 $O(1)$ 可知的，这正是第 2 章队列结构带来的数组能力。
+非盒装版是同一份代码，把 `V.` 换成 `U.`（`udot`）。逐元素运算 `V.zipWith`、
+`U.zipWith` 与列表同名。`(!)` 是 $O(1)$ 随机访问，列表的 `(!!)` 是 $O(n)$：
+第 2 章列表的「第 $n$ 个元素要沿脊走 $n$ 步」，Vector 换成一段连续内存。
+`zipWith` 的截断语义要当心：长度不一致时静默取短边，13.7 节有 `dotTrunc` 的
+实测输出。Vector 是不可变的：更新用复制式 `(//)`；要真正就地改写，用
+`MVector` 加 `ST`（第 9 章的机制，`thaw`/`freeze` 与 `STArray` 同型）。
 
 ## 13.3 向量、矩阵与线性代数
 
-矩阵用"行向量组成的 `Seq`"表示。转置、矩阵乘向量、矩阵乘都建立在点积之上：
+矩阵用「行向量组成的 `Vector`」表示。转置、矩阵乘向量、矩阵乘都建立在点积之上：
 
 ```haskell
 {{#include ../code/src/Ch13/Numeric.hs:matvec}}
 ```
 
 ```haskell
-ghci> toList (matVec eye (Seq.fromList [3,4]))
+ghci> toList (matVec eye (V.fromList [3,4]))
 [3,4]
 ```
 
 单位阵是线性代数代码的免费测试：任何向量被单位阵作用后不变，单位阵自乘仍是
 单位阵。这两条断言都在 `Spec.hs` 里真实通过，它们是"矩阵乘实现正确"的最低
-门槛。本章到此为止只做稠密小矩阵——稀疏矩阵、分解算法（LU、特征值）留到
-13.9 节的库清单。
+门槛。本章到此为止只做稠密小矩阵；稀疏矩阵、分解算法（LU、特征值）属于数值线性代数，
+`hmatrix` 等库提供现成实现。
 
 ## 13.4 机器学习
 
@@ -203,11 +214,11 @@ ghci> centralDiff (\x -> x * x * x) 2 1e-6
 
 ## 13.7 陷阱
 
-**`zipWith` 静默截断。** 列表与 `Seq` 的 `zipWith` 都取较短的一边，长度不一致
+**`zipWith` 静默截断。** 列表与 `Vector` 的 `zipWith` 都取较短的一边，长度不一致
 不报错：
 
 ```haskell
-ghci> dotTrunc (Seq.fromList [1,2,3]) (Seq.fromList [1,2])
+ghci> dotTrunc (V.fromList [1,2,3]) (V.fromList [1,2])
 5
 ```
 
@@ -226,7 +237,7 @@ ghci> forwardDiff sin 1 1e-17
 
 $h = 10^{-17}$ 时 $\sin(1 + h)$ 与 $\sin 1$ 在 `Double` 里相同，差商变成
 $0 / h = 0$。而中心差分在 $h = 10^{-6}$ 处误差约 $3 \times 10^{-11}$
-（13.2 节的实测），前向差分在 $h = 10^{-8}$ 处误差约 $10^{-8}$：两种差分
+（13.6 节的实测），前向差分在 $h = 10^{-8}$ 处误差约 $10^{-8}$：两种差分
 对步长与误差的敏感度不同，数值上这一点直接可见。
 
 **学习率过大，下降变发散。** MSE 是凸的，但步子太大会跳过谷底：
@@ -256,17 +267,19 @@ src/Ch13/Symbolic.hs:23:13: error: [GHC-51179]
 本书工程用 GHC2021（cabal 文件里的 `default-language`），写 `\case` 前要么
 加扩展，要么写显式 `case ... of`。13.5 节的 `eval` 第一版就踩了这条。
 
-**`Data.Sequence` 不导出 `map`。** `Seq` 是 `Functor`，但没有自己的 `map`
-函数：
+**非盒装向量要求 `Unbox`。** 函数类型装不进非盒装向量——元素要连续存放，
+而函数的表示是指针加闭包：
 
 ```
-src/Ch13/Numeric.hs:42:11: error: [GHC-76037]
-    • Not in scope: ‘Seq.map’
-    • Note: The module ‘Data.Sequence’ does not export ‘map’.
+/tmp/unbox_err.hs:3:10: error: [GHC-39999]
+    • No instance for ‘U.Unbox (Int -> Int)’
+        arising from a use of ‘U.sum’
+      (maybe you haven't applied a function to enough arguments?)
+    • In the expression: U.sum (U.fromList fs)
 ```
 
-用 `fmap` 或 `Data.Foldable` 的遍历。这条错误本身无害，但它提醒：容器类型
-的标准接口是类型类（`Functor`、`Foldable`），模块自带的专有函数只是补充。
+盒子是盒装的领地：把函数装进盒装 `Vector`，或接受指针间接。这条错误还示范了
+`Unbox` 的语义——它不是「可以放进箱子」的修辞，而是类型类实例层面的真实约束。
 
 ## 13.8 练习
 
@@ -275,8 +288,7 @@ src/Ch13/Numeric.hs:42:11: error: [GHC-76037]
 2. 实现类：扩展 `Expr` 加入 `Neg` 与 `Sub` 两个构造子，补上 `eval`、
    `simplify`（$x - x = 0$）、`deriv` 三处模式，并写测试核对
    $(x^2 - 1)$ 在 2 处的值与其导数值。
-3. 数值类：对 $\exp x$ 在 0 处分别用前向差分（$h = 10^{-4}, 10^{-8},
-   10^{-12}$）与中心差分，列表记录误差；找出误差随 $h$ 变小的转折点，并解释
+3. 数值类：对 $\exp x$ 在 0 处分别用前向差分（$h = 10^{-4}, 10^{-8}, 10^{-12}$）与中心差分，列表记录误差；找出误差随 $h$ 变小的转折点，并解释
    为什么前向差分更早开始变差。
 4. 实现类：给 `Dual` 写 `Fractional` 实例（除法法则），再用 `derivAt`
    计算 $1 / x$ 在 2 处的导数，与 $-1/4$ 核对。
@@ -284,20 +296,6 @@ src/Ch13/Numeric.hs:42:11: error: [GHC-76037]
    误差项位置，说明为什么对 $b$ 的梯度多乘一个 $x_i$。
 6. 判断类：为什么 13.4 节的测试断言"下降 3000 步 ≈ 闭式解"而不是"恰好
    相等"？`Double` 的舍入之外，还有哪个原因（提示：迭代次数与步长的关系）？
-
-## 13.9 延伸
-
-- 数学：差分的误差分析属于数值分析，系统性处理见 Burden & Faires
-  *Numerical Analysis*；最小二乘的几何解释见 Strang *Introduction to
-  Linear Algebra*。本章刻意不展开推导，代码与实测先行；需要误差界时按
-  上述文献补。
-- 工程：生产级数组用 `vector`（连续内存）与 `massiv`（多维 + 并行）；线性
-  代数绑定 `hmatrix`（BLAS/LAPACK）；符号计算有 `sbv`（SMT）与 `symengine`；
-  自动微分的工业实现是 `ad` 包，深度学习框架在此基础上加计算图。与 Python
-  生态的对照：`numpy` 的 `dot`、`scipy` 的 `derivative`、`scikit-learn`
-  的 `LinearRegression`、PyTorch 的 `autograd` 与本章模块一一对应，差异在
-  数组的底层表示与 GPU 路径。本章只用 `base` 与 `containers`，让五个主题的
-  结构露在外面；工程中换成上述库，结构不变。
 
 ## 参考文献
 
@@ -307,7 +305,8 @@ src/Ch13/Numeric.hs:42:11: error: [GHC-76037]
   （13.3、13.4 节）。
 - Baydin, Pearlmutter, Radul & Siskind, *Automatic Differentiation in
   Machine Learning: a Survey*（2018）：自动微分综述（13.6 节）。
-- [`Data.Sequence`](https://hackage.haskell.org/package/containers/docs/Data-Sequence.html)
-  （`containers`）：`Seq` 的 API 与复杂度（13.2 节）。
+- [`Data.Vector`](https://hackage.haskell.org/package/vector/docs/Data-Vector.html)
+  （`vector`）：盒装向量与 `!` 索引；[`Data.Vector.Unboxed`](https://hackage.haskell.org/package/vector/docs/Data-Vector-Unboxed.html)
+  非盒装存储（13.2 节）。
 - [`ad`](https://hackage.haskell.org/package/ad)（Hackage）：自动微分的
-  工业实现（13.6、13.9 节）。
+  工业实现（13.6 节）。

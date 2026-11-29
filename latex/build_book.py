@@ -129,26 +129,26 @@ def fix_quotes(md_text: str) -> str:
 TIKZ_CAT = """```{=latex}
 \\begin{center}
 \\begin{tikzpicture}[node distance=3cm, auto]
-  \\node (A) at (0,0) {$A$};
-  \\node (B) at (3,0) {$B$};
-  \\node (C) at (6,0) {$C$};
+  \\node (A) at (0,0) {$a$};
+  \\node (B) at (3,0) {$b$};
+  \\node (C) at (6,0) {$c$};
   \\draw[->] (A) -- node[above] {$f$} (B);
   \\draw[->] (B) -- node[above] {$g$} (C);
-  \\draw[->] (A) edge[loop below, min distance=8mm] node[below] {$1_A$} (A);
-  \\draw[->] (B) edge[loop below, min distance=8mm] node[below] {$1_B$} (B);
-  \\draw[->] (C) edge[loop below, min distance=8mm] node[below] {$1_C$} (C);
+  \\draw[->] (A) edge[loop below, min distance=8mm] node[below] {$1_a$} (A);
+  \\draw[->] (B) edge[loop below, min distance=8mm] node[below] {$1_b$} (B);
+  \\draw[->] (C) edge[loop below, min distance=8mm] node[below] {$1_c$} (C);
 \\end{tikzpicture}
 \\end{center}
 
-$g \\circ f\\colon A \\to C$ 表示先 $f$ 后 $g$。
+$g \\circ f\\colon a \\to c$ 表示先 $f$ 后 $g$。
 ```"""
 
 TIKZ_CHAIN = """```{=latex}
 \\begin{center}
 \\begin{tikzpicture}[node distance=3cm, auto]
-  \\node (A) at (0,0) {$A$};
-  \\node (B) at (3,0) {$B$};
-  \\node (C) at (6,0) {$C$};
+  \\node (A) at (0,0) {$a$};
+  \\node (B) at (3,0) {$b$};
+  \\node (C) at (6,0) {$c$};
   \\draw[->] (A) -- node[above] {$f$} (B);
   \\draw[->] (B) -- node[above] {$g$} (C);
   \\draw[->] (A) to [bend right=35] node[below] {$h$} (C);
@@ -175,7 +175,7 @@ def replace_ascii_diagrams(md_text: str) -> str:
             body = "\n".join(lines[i + 1 : j])
             block = "\n".join(lines[i : j + 1]) + "\n"
             if j < n and tag == "" and "------>" in body:
-                if "1_A" in body:
+                if "1_A" in body or "1_a" in body:
                     out.append(TIKZ_CAT)
                 elif "+---" in body:
                     out.append(TIKZ_CHAIN)
@@ -235,6 +235,20 @@ TABLE_CAPTIONS = {
     ],
     "ch05": [
         ("tab:5-1", "五个例子的对照", "small"),
+    ],
+    "ch06": [
+        ("tab:6-1", "**Set** 与 **Hask** 的逐项对照", "footnotesize"),
+    ],
+    "ch07": [
+        ("tab:7-1", "三个层次的对照", "small"),
+    ],
+    "ch08": [
+        ("tab:8-1", "应用函子与 lax monoidal 分量的对应", "footnotesize"),
+        ("tab:8-2", "Python 与 Haskell 的配对语义对照", "small"),
+    ],
+    "ch10": [
+        ("tab:10-1", "五种效应的手写形状与变换器形状", "small"),
+        ("tab:10-2", "同一段代码在两个栈上的结果", "footnotesize"),
     ],
     "ch09": [
         ("tab:9-1", "三种手写管道的对照", "small"),
@@ -413,7 +427,7 @@ PREAMBLE = r"""%!TEX program = lualatex
 }
 
 % Markers that have no glyph in the CJK fonts.
-% 🦂 ◇ 📌 ✗ ⚠ render as color emoji via the emoji package (LuaLaTeX; Apple Color
+% 🦂 ◇ 💬 📌 ✗ ⚠ render as color emoji via the emoji package (LuaLaTeX; Apple Color
 % Emoji auto-detected).
 \usepackage{emoji}
 \newunicodechar{🦂}{\emoji{scorpion}}
@@ -421,6 +435,7 @@ PREAMBLE = r"""%!TEX program = lualatex
 \newunicodechar{✗}{\emoji{cross-mark}}
 \newunicodechar{⚠}{\emoji{warning}}
 \newunicodechar{📌}{\emoji{pushpin}}
+\newunicodechar{💬}{\emoji{speech_balloon}}
 \newunicodechar{→}{\textrightarrow}
 \newunicodechar{←}{\textleftarrow}
 \newunicodechar{⇒}{\ensuremath{\Rightarrow}}

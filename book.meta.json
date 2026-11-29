@@ -206,12 +206,12 @@
       },
       {
         "n": 7,
-        "file": "ch07-functor.md",
-        "title": "函子与自然变换：fmap 与自然性",
-        "words": 18000,
-        "status": "试写稿",
+        "file": "ch07-natural-transformation.md",
+        "title": "自然变换",
+        "words": 12000,
+        "status": "第二稿",
         "verification": "L2",
-        "hook": "先顺盒子比喻，再让它失效；自然性方块用 TikZ 手画",
+        "hook": "只讲自然性、函子范畴与参数性；自然性方块用 TikZ 手画",
         "forward_refs": [
           "8",
           "9"
@@ -243,10 +243,10 @@
       },
       {
         "n": 10,
-        "file": "ch10-transformer.md",
-        "title": "Monad Transformer 与 mtl",
+        "file": "ch10-monad-transformer.md",
+        "title": "单子变换器与 mtl",
         "words": 14000,
-        "status": "空",
+        "status": "有（第一稿）",
         "verification": "L2",
         "hook": "底稿完全没有；工程读者最需要",
         "forward_refs": [

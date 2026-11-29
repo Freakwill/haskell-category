@@ -24,7 +24,9 @@ library
                       Ch09.Core
                       Ch09.Instances
                       Ch09.STArrays
+                      Ch10.Transformers
                       Ch13.Numeric
+                      Ch13.Vector
                       Ch13.Symbolic
                       Ch13.Regression
                       Ch13.Autodiff
@@ -32,7 +34,9 @@ library
                     , containers  >=0.6
                     , text        >=2.0
                     , mtl         >=2.2
+                    , transformers >=0.6
                     , array       >=0.5
+                    , vector      >=0.13
     default-language: GHC2021
     ghc-options:      -Wall
 
@@ -50,6 +54,7 @@ test-suite spec
     build-depends:    base
                     , containers
                     , text
+                    , vector
                     , haskell-book
                     , hspec       >=2.10
     default-language: GHC2021

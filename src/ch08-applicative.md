@@ -8,7 +8,7 @@ Maybe、List、ZipList、Reader、Const、Validation 六个实例。
 
 ## 8.1 问题：二元函数遇到 Maybe
 
-把两个 `Maybe Int` 相加。第 7 章的 `fmap` 帮不上：`(+)` 是二元函数，`fmap (+) mx` 得到的是
+把两个 `Maybe Int` 相加。6.2 节的 `fmap` 帮不上：`(+)` 是二元函数，`fmap (+) mx` 得到的是
 `Maybe (Int -> Int)`，一个装在 `Maybe` 里的函数。把里面的函数应用到 `my` 上，需要一个新的
 操作。最直接的写法把 `Nothing` 的检查写两遍：
 
@@ -50,7 +50,7 @@ class Functor f => Applicative f where
 
 ### 8.2.2 四条定律
 
-**定义 8.2（应用函子）** `Applicative f` 的实例应当满足，对一切 `u :: f (a -> b)`、
+**定义 8.2（应用函子的四条定律）** `Applicative f` 的实例应当满足，对一切 `u :: f (a -> b)`、
 `v :: f a`、`w :: f a`、`x :: a`、`y :: a`、`f :: a -> b`：
 
 以下四条定律用数学记号书写：$\eta$ 表示 `pure`，$\circledast$ 表示 `<*>`。
@@ -66,7 +66,7 @@ $$
 
 恒等律说把"装在语境里的恒等"应用上去等于没动；同态律说 `pure` 与 `<*>` 配合等价于先在语境外
 应用函数；复合律是 `fmap` 复合律的 `<*>` 版本；交换律说先提供函数还是先提供参数不影响结果。
-四条与第 7 章的两条 `fmap` 定律合起来，构成应用函子的完整义务。
+四条与 6.2 节的两条 `fmap` 定律合起来，构成应用函子的完整义务。
 
 **定理 8.1（应用函子得名的等式）** 对任意 $x \colon T a$ 与 $f \colon a \to b$，
 
@@ -81,14 +81,14 @@ $$\eta\,f \circledast x = T(f)(x)$$
 {{#include ../code/src/Ch08/Applicative.hs:laws}}
 ```
 
-测试返回 `True`。与 7.2.3 节一样，这不是证明；证明要对 `Maybe` 的两个构造子分类讨论。
+测试返回 `True`。与 6.2.3 节一样，这不是证明；证明要对 `Maybe` 的两个构造子分类讨论。
 
 🦂 类型检查不检查这四条。`Applicative` 的定律与 `Functor` 的定律一样只存在于文档与测试中。
-写实例时至少跑一遍例 8.2 这种核对。
+写实例时至少执行一遍例 8.2 这样的核对。
 
 ### 8.2.3 坏实例：类型正确、定律不成立
 
-**例 8.3（`BadAp`）** 仿照 7.5 节的 `Weird`，给一个类型正确、定律不成立的实例：
+**例 8.3（`BadAp`）** 仿照 6.2.3 节的 `Weird`，给一个类型正确、定律不成立的实例：
 
 ```haskell
 {{#include ../code/src/Ch08/Applicative.hs:bad-instance}}
@@ -115,8 +115,8 @@ $$
 
 其中 $a, b, c$ 为任意对象。
 
-终对象、二元积、指数三者缺一不可：双射的两边分别用到积与指数。2.4 节只给了函数空间的同构
-版本；完整定义还要终对象 $1$ 与积的泛性质。**Set** 是 CCC，**Hask** 在忽略 $\bot$ 的意义下也是。
+三者缺一不可：终对象是空积（$n = 0$ 个对象的积）的值，与二元积合起来给出全部有限积；
+指数由双射的右边给出。2.4 节只给了函数空间的同构版本；完整定义还要终对象 $1$ 与积的泛性质。**Set** 是 CCC，**Hask** 在忽略 $\bot$ 的意义下也是。
 
 对 **Hask**，双射的两个方向正是 Curry 化与反 Curry 化。`(a, b) -> c` 与 `a -> (b -> c)` 的元素
 一一对应，对应由 `curry` 与 `uncurry` 实现。`pure` 的威力正来自这里：二元函数先 Curry 化成
@@ -132,7 +132,7 @@ $T\colon\mathcal{C}\to\mathcal{D}$ 带上一个态射 $\eta\colon 1_{\mathcal{D}
 **Hask** 的幺半群结构取 $1 = ()$、$\otimes = \times$。
 
 **定理 8.2（应用函子等价于 lax monoidal 函子）** 满足四条定律的应用函子与
-**Hask** 上的 lax monoidal 函子一一对应，对应如下表：
+**Hask** 上的 lax monoidal 函子一一对应，对应见表 8.1：
 
 | lax monoidal 分量 | **Hask** 版本 | Haskell 写法 |
 |---|---|---|
@@ -165,7 +165,7 @@ Maybe 的语义是"失败即停"：任何一个环节没有值，后面全部免
 
 #### 8.4.2.1 Python 实现
 
-列表装的是"多个候选"。对两个列表逐一配对，Python 有两个内置语义：
+列表装的是"多个候选"。对两个列表逐一配对，Python 有三个内置语义：
 
 ```python
 {{#include ../code/python/zip_product.py:zip-vs-product}}
@@ -179,14 +179,14 @@ Maybe 的语义是"失败即停"：任何一个环节没有值，后面全部免
 [(1, 'a'), (2, 'b'), (3, None)]
 ```
 
-`product` 给出Cartesian 积，长短互不影响；`zip` 截断到较短者；`zip_longest` 不截断而是补
+`product` 给出 Cartesian 积，长短互不影响；`zip` 截断到较短者；`zip_longest` 不截断而是补
 `None`。三种语义都合法，选哪个看业务：生成所有组合用 `product`，对齐两个序列用 `zip`。
 Python 的限制在于，三种语义散在三个函数里，没有一个统一的接口把它们换成 `Maybe`、`Reader`
 等其他语境。
 
 #### 8.4.2.2 Haskell 实现
 
-**例 8.5（列表实例）** Haskell 的列表实例选的是Cartesian 积语义：
+**例 8.5（列表实例）** Haskell 的列表实例选的是 Cartesian 积语义：
 
 ```haskell
 {{#include ../code/src/Ch08/Applicative.hs:list-instance}}
@@ -203,7 +203,7 @@ Python 的限制在于，三种语义散在三个函数里，没有一个统一�
 | 按位配对（补缺） | `zip_longest` | 无对应（需自定义） |
 | 统一接口 | 无 | `Applicative` |
 
-对照的主线是最后一行：Haskell 的两种配对语义挂在同一个 `<*>` 名下，靠类型区分，因此一个
+表 8.2 对照的主线是最后一行：Haskell 的两种配对语义挂在同一个 `<*>` 名下，靠类型区分，因此一个
 写好了 `f <$> x <*> y` 的程序，把列表换成 `Maybe` 或 `Reader` 不用改结构。
 
 ### 8.4.3 ZipList：按位配对与 `pure = repeat` 的理由
@@ -242,7 +242,7 @@ Python 的限制在于，三种语义散在三个函数里，没有一个统一�
 {{#include ../code/src/Ch08/Applicative.hs:const-instance}}
 ```
 
-`Const (Sum 3) <*> Const (Sum 4)` 得 `Const (Sum 7)`：两个 `m` 用 `< >` 合成，`a` 部分只是
+`Const (Sum 3) <*> Const (Sum 4)` 得 `Const (Sum 7)`：两个 `m` 用 `<>` 合成，`a` 部分只是
 占位。测试断言 `constSum == Sum 7`。
 
 🦂 `Const m` 的 `Applicative` 实例要求 `m` 是幺半群，这个要求不是额外加的，是从定律推出来
@@ -305,7 +305,7 @@ src/Ch08/Applicative.hs:51:27: error: [GHC-39999]
 
 函数没有 `Eq`（6.3.3 节）。定律检查要选可比较的值类型，例如 `Just 7 :: Maybe Int`。
 
-**以为列表的 `<*>` 是 zip。** 是Cartesian 积；zip 语义在 `ZipList`。混淆的后果是组合数量对
+**以为列表的 `<*>` 是 zip。** 是 Cartesian 积；zip 语义在 `ZipList`。混淆的后果是组合数量对
 不上：`(,) <$> [1..3] <*> [1..3]` 得 9 个元素，不是 3 个。
 
 ## 8.6 练习
@@ -320,7 +320,7 @@ src/Ch08/Applicative.hs:51:27: error: [GHC-39999]
 5. 从恒等律与复合律推出 8.4.5 节所说的 `Const m` 的幺半群要求：写出 `m₀` 与 `⊙` 的定义，
    逐条对应幺半群公理。
 6. 对照：用 Python 的 `product` 与 `zip` 分别实现 8.4.2 的两种语义，指出 `zip_longest` 的
-   补缺语义在 Haskell 里需要怎样自定义（提示：两个列表先各自 `pure` 对齐长度）。
+   补缺语义在 Haskell 里需要怎样自定义（提示：先取两个列表长度的较大者，把较短的一侧补齐）。
 7. 构造一个 `Validation String` 的校验流水线：至少四个独立校验，其中两个失败，断言错误
    按校验顺序全部出现在 `Failure` 里。
 8. 推导：从定义 8.4 的单位一致性条件推出 8.2.2 的同态律，写出每一步对应的分量。

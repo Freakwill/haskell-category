@@ -3,8 +3,9 @@ module Main (main) where
 import           Control.Exception (evaluate)
 import qualified Data.Map.Strict     as Map
 import           Data.Monoid         (Sum (..))
-import qualified Data.Sequence       as Seq
 import qualified Data.Text           as T
+import qualified Data.Vector         as V
+import qualified Data.Vector.Unboxed as U
 import           Ch01.Basics
 import           Ch01.Tour           (Expr (..), demoExpr, eval, firstFive, pretty, squaresOf)
 import           Ch02.Functions
@@ -18,10 +19,12 @@ import qualified Ch09.Core          as C9
 import qualified Ch09.Instances     as I9
 import qualified Ch09.Motivation    as M9
 import qualified Ch09.STArrays      as ST9
+import qualified Ch10.Transformers  as T10
 import qualified Ch13.Autodiff     as D13
 import qualified Ch13.Numeric       as N13
 import qualified Ch13.Regression    as R13
 import qualified Ch13.Symbolic      as S13
+import qualified Ch13.Vector        as CV
 import           Test.Hspec
 
 main :: IO ()
@@ -333,30 +336,72 @@ main = hspec $ do
     it "ST 就地反转：与列表 reverse 一致" $
       ST9.inPlaceReverse [1 .. 6] `shouldBe` reverse [1 .. 6]
 
-    it "ST 斐波那契表：与递归版一致（含 n = 0, 1）" $
+    it "ST 的 Fibonacci 表：与递归版一致（含 n = 0, 1）" $
       map ST9.fibArray [0 .. 12] `shouldBe`
         [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144]
 
-    it "ST 斐波那契大数：第 100 项为 354224848179261915075" $
+    it "ST 的 Fibonacci 大数：第 100 项为 354224848179261915075" $
       ST9.fibArray 100 `shouldBe` 354224848179261915075
 
-  describe "Ch13.Numeric" $ do
-    it "点积：Seq 上的 (1,2,3)·(4,5,6) = 32" $
-      N13.dot (Seq.fromList [1, 2, 3]) (Seq.fromList [4, 5, 6]) `shouldBe` 32
+  describe "Ch10.Transformers" $ do
+    it "手写 StateT：两次 tick 依次得到 0 与 1，和为 1" $
+      T10.runMyStateT T10.tickTwice 0 `shouldBe` Just (1, 2)
+
+    it "基座失败时状态随配对一起消失" $
+      T10.runMyStateT T10.failAfter 0 `shouldBe` (Nothing :: Maybe ((), Int))
+
+    it "lift 满足单位律与'与 >>= 交换'（有限输入）" $
+      (all T10.liftLeftLawOn [0, 7], all T10.liftRightLawOn [0, 7]) `shouldBe` (True, True)
+
+    it "状态在错误内层：失败丢弃状态" $
+      T10.stackStateInside `shouldBe` (Left "boom" :: Either String ((), Int))
+
+    it "错误在状态内层：失败保留状态" $
+      T10.stackErrorInside `shouldBe` (Left "boom", 1)
+
+    it "三层栈 ReaderT/StateT/Either：读到 10，状态加 10" $
+      T10.appStack `shouldBe` Right (10, 10)
+
+    it "同一段 mtl 代码在栈内成功时给出 Right (10, 10)" $
+      T10.mtlRun `shouldBe` Right (10, 10)
+
+    it "换栈后同一段代码失败：状态在错误内层时被丢弃" $
+      T10.mtlRunFails `shouldBe` (Left "too big" :: Either String (Int, Int))
+
+    it "换栈后同一段代码失败：错误在状态内层时状态保留为 500" $
+      T10.mtlRunFailsStateKept `shouldBe` (Left "too big", 500)
+
+    it "手写叠加与 StateT 版本在成功路径上一致" $
+      T10.manualCheck 3 4 `shouldBe` T10.countedCheck 3 4
+
+    it "手写叠加与 StateT 版本都把负输入变成失败" $
+      (T10.manualCheck (-1) 4, T10.countedCheck (-1) 4)
+        `shouldBe` (Left "x is negative", Left "x is negative")
+
+  describe "Ch13.Vector" $ do
+    it "点积：Vector 上的 (1,2,3)·(4,5,6) = 32" $
+      CV.dot (V.fromList [1, 2, 3]) (V.fromList [4, 5, 6]) `shouldBe` 32
 
     it "点积：长度不符时报错而不是给错值" $
-      evaluate (N13.dot (Seq.fromList [1, 2, 3]) (Seq.fromList [1, 2]))
+      evaluate (CV.dot (V.fromList [1, 2, 3]) (V.fromList [1, 2]))
         `shouldThrow` anyErrorCall
 
     it "dotTrunc 静默截断：只算了前两项" $
-      N13.dotTrunc (Seq.fromList [1, 2, 3]) (Seq.fromList [1, 2]) `shouldBe` 5
+      CV.dotTrunc (V.fromList [1, 2, 3]) (V.fromList [1, 2]) `shouldBe` 5
 
+    it "非盒装点积：Unboxed 上的 (1,2,3)·(4,5,6) = 32" $
+      CV.udot (U.fromList [1, 2, 3 :: Int]) (U.fromList [4, 5, 6 :: Int]) `shouldBe` 32
+
+    it "vscale：数乘逐元素" $
+      CV.vscale 2 (V.fromList [1, 2, 3]) `shouldBe` V.fromList [2, 4, 6]
+
+  describe "Ch13.Numeric" $ do
     it "矩阵乘向量：恒等阵不动向量" $
-      let eye = Seq.fromList [Seq.fromList [1, 0], Seq.fromList [0, 1]]
-      in N13.matVec eye (Seq.fromList [3, 4]) `shouldBe` Seq.fromList [3, 4]
+      let eye = V.fromList [V.fromList [1, 0], V.fromList [0, 1]]
+      in N13.matVec eye (V.fromList [3, 4]) `shouldBe` V.fromList [3, 4]
 
     it "矩阵乘：单位阵乘单位阵" $
-      let eye = Seq.fromList [Seq.fromList [1, 0], Seq.fromList [0, 1]]
+      let eye = V.fromList [V.fromList [1, 0], V.fromList [0, 1]]
       in N13.matMul eye eye `shouldBe` eye
 
     it "中心差分近似导数：sin 在 1 处 ≈ cos 1" $
