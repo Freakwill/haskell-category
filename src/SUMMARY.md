@@ -12,7 +12,7 @@
 # 第二部分 范畴论
 
 - [第 5 章 范畴论基础](ch05-category.md)
-- [第 6 章 Hask：把类型系统当范畴看](ch06-hask.md)
+- [第 6 章 **Hask**：把类型系统当范畴看](ch06-hask.md)
 - [第 7 章 自然变换](ch07-natural-transformation.md)
 - [第 8 章 应用函子](ch08-applicative.md)
 - [第 9 章 单子](ch09-monad.md)

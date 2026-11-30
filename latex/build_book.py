@@ -233,6 +233,14 @@ TABLE_CAPTIONS = {
         ("tab:1-2", "两类扩展的代价", "small"),
         ("tab:1-3", "C、Go、Scala、Haskell 的对照", "footnotesize"),
     ],
+    "ch03": [
+        ("tab:3-1", "元组加标签、类层次与 data 的对照", "footnotesize"),
+    ],
+    "ch04": [
+        ("tab:4-1", "Python 三种写法的对照", "small"),
+        ("tab:4-2", "类型类约束与面向对象接口的对照", "footnotesize"),
+        ("tab:4-3", "四个依值类型系统的对照", "footnotesize"),
+    ],
     "ch05": [
         ("tab:5-1", "五个例子的对照", "small"),
     ],
@@ -435,7 +443,7 @@ PREAMBLE = r"""%!TEX program = lualatex
 \newunicodechar{✗}{\emoji{cross-mark}}
 \newunicodechar{⚠}{\emoji{warning}}
 \newunicodechar{📌}{\emoji{pushpin}}
-\newunicodechar{💬}{\emoji{speech_balloon}}
+\newunicodechar{💬}{\emoji{speech-balloon}}
 \newunicodechar{→}{\textrightarrow}
 \newunicodechar{←}{\textleftarrow}
 \newunicodechar{⇒}{\ensuremath{\Rightarrow}}
