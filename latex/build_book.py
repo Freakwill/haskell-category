@@ -235,10 +235,11 @@ TABLE_CAPTIONS = {
     ],
     "ch03": [
         ("tab:3-1", "元组加标签、类层次与 data 的对照", "footnotesize"),
+        ("tab:3-2", "各语言表达和的机制", "scriptsize"),
     ],
     "ch04": [
         ("tab:4-1", "Python 三种写法的对照", "small"),
-        ("tab:4-2", "类型类约束与面向对象接口的对照", "footnotesize"),
+        ("tab:4-2", "类型类与接口、元类、泛型概念的对照", "scriptsize"),
         ("tab:4-3", "四个依值类型系统的对照", "footnotesize"),
     ],
     "ch05": [
@@ -330,6 +331,23 @@ def md_to_tex(md_text: str, out_path: Path) -> None:
         input=md_text.encode("utf-8"),
         check=True,
     )
+    # listings knows a fixed set of languages; drop the option for the rest so
+    # that a fence such as ```scala does not abort the LaTeX run.
+    LISTINGS_MAP = {"OCaml": "Caml"}
+    LISTINGS_OK = {
+        "Python", "Haskell", "Java", "C", "C++", "Lisp", "Caml", "ML",
+        "SQL", "R", "Ruby", "Perl", "bash", "sh", "HTML", "XML", "TeX",
+        "Lua", "Erlang", "Matlab", "Pascal", "Prolog",
+    }
+
+    def _lang(match):
+        lang = match.group(1)
+        lang = LISTINGS_MAP.get(lang, lang)
+        return f"[language={lang}]" if lang in LISTINGS_OK else ""
+
+    tex = out_path.read_text(encoding="utf-8")
+    tex = re.sub(r"\[language=([A-Za-z+#]+)\]", _lang, tex)
+    out_path.write_text(tex, encoding="utf-8")
 
 
 def build_fragments(meta) -> None:

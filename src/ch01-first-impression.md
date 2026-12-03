@@ -9,7 +9,7 @@
 
 ## 1.1 脚本与 GHCi
 
-### 脚本
+### 1.1.1 脚本
 Haskell 程序由一组**定义**组成：先写类型签名，再写实现。一个最小的脚本：
 
 ```haskell
@@ -26,7 +26,7 @@ $ runghc code/src/Ch01/Hello.hs
 
 这个例子让初学者快速了解 Haskell 的基本语法。本书不追求语法细节的完整覆盖。缩进规则、`let` 的完整规则、模块头语法等，第 2–4 章按"够用"原则引入；写代码时以编译器报错为准，具体语法需要时查手册即可。
 
-### GHCi 用法与注意事项
+### 1.1.2 GHCi 用法与注意事项
 交互地试一行定义、查一个类型，用 **GHCi**（Haskell 的 REPL）：
 
 ```text
@@ -55,7 +55,7 @@ double :: Int -> Int
 
 用 Python 实现，最直接的写法是四个只保存字段的类，加一个用 `isinstance` 判断形状的函数。
 
-### 第一种实现：isinstance 派发
+### 1.2.1 第一种实现：isinstance 派发
 
 ```python
 class Lit:
@@ -86,7 +86,7 @@ print(evaluate(Mul(Lit(6), Add(Lit(2), Lit(3)))))   # 30
 保证分支完整。`isinstance` 链依赖运行时反射，Python 并不知道 `Expr` 有几种形状（这里也没有
 `Expr` 这个类型），因此最后一行 `raise TypeError` 承担了本应由编译器承担的工作。
 
-### 第二种实现：抽象基类
+### 1.2.2 第二种实现：抽象基类
 
 Python 也可以写成抽象基类加方法分派，`if` 链随之消失：
 
@@ -128,7 +128,7 @@ class Add(Node):
 
 第二种实现得到的是"增加节点容易"与"以对象组织代码"，没有获得"编译器掌握全部情况"。
 
-### Haskell 实现
+### 1.2.3 Haskell 实现
 
 先定义表达式有哪些形状：
 
@@ -414,21 +414,13 @@ Haskell 的近亲。各家 REPL 的比较已放在 1.4.3 节。
 ### 1.5.1 三条路线
 
 首先需要澄清一点：**函数式不等于静态类型**。Lisp 是函数式语言的源头，默认没有静态类型；
-Python 支持类型注解但不强制；Haskell 的 ADT 也不是函数式的必然产物，它来自 Hindley–Milner
-类型系统与 ML 家族，Scala 从中借用。函数式与静态类型是两条独立的轴。
+Python 支持类型注解但不强制；Haskell 的 ADT 也不是函数式的必然产物，它来自 Hindley–Milner 类型系统与 ML 家族，Scala 从中借用。函数式与静态类型是两条独立的轴。
 
 三条路线的差别如下。
 
-**Lisp（Scheme / Common Lisp）** 的特点是语言可塑性强。代码即列表，列表即数据，宏可以把
-语法改造成任意形式。代价是抽象依赖约定与文档；求值为严格求值（call-by-value），需要惰性时
-须使用 `delay` / `force` 或手写 thunk。Lisp 的方向是"语言本身可被改写"，Haskell 不在这一
-方向上：它有 Template Haskell，但主流写法不以宏做抽象，而是用类型与类型类。
+**Lisp（Scheme / Common Lisp）** 的特点是语言可塑性强。代码即列表，列表即数据，宏可以把语法改造成任意形式。代价是抽象依赖约定与文档；求值为严格求值（call-by-value），需要惰性时须使用 `delay` / `force` 或手写 thunk。Lisp 的方向是"语言本身可被改写"，Haskell 不在这一方向上：它有 Template Haskell，但主流写法不以宏做抽象，而是用类型与类型类。
 
-**Scala** 的特点是渐进落地。它运行在 JVM 上，可与 Java 库互操作，允许从命令式写法开始逐步
-转向函数式。默认严格求值，需要惰性时写 `lazy val` 或按名参数（`=> T`）；Haskell 相反，默认
-惰性，需要严格时用 `seq` 或 `!`。Scala 的类型系统比 Haskell 更复杂（子类型、`implicit` /
-`given`、match types），代价是错误信息往往很长。其 `sealed trait` 加 `case class` 就是 ADT，
-`for` 推导式即 Haskell 的 `do`，两项均借鉴自 Haskell 与 ML。
+**Scala** 的特点是渐进落地。它运行在 JVM 上，可与 Java 库互操作，允许从命令式写法开始逐步转向函数式。默认严格求值，需要惰性时写 `lazy val` 或按名参数（`=> T`）；Haskell 相反，默认惰性，需要严格时用 `seq` 或 `!`。Scala 的类型系统比 Haskell 更复杂（子类型、`implicit` / `given`、match types），代价是错误信息往往很长。其 `sealed trait` 加 `case class` 就是 ADT，`for` 推导式即 Haskell 的 `do`，两项均借鉴自 Haskell 与 ML。
 
 **Haskell** 同时固定了三件事：默认惰性、默认纯、以类型类实现 ad-hoc 多态。三者相互依赖：
 
@@ -443,32 +435,33 @@ Python 支持类型注解但不强制；Haskell 的 ADT 也不是函数式的必
 内部路线之外，还有另一类关系：哪些语言直接模仿 Haskell，哪些与 Haskell 共享核心特性。
 了解它们的目的不是换用它们，而是分清 Haskell 的哪些部分属于家族共享，哪些是它独有。
 
-**PureScript** 语法与类型系统取自 Haskell（类型类、ADT、`do` 记法），语义独立设计：严格
-求值，编译到 JavaScript，无运行时依赖。它在浏览器端保留了 Haskell 的抽象能力，放弃了默认
-惰性，换来可预测的性能与较小的产物。
+**PureScript** 语法与类型系统取自 Haskell（类型类、ADT、`do` 记法），语义独立设计：严格求值，编译到 JavaScript，无运行时依赖。它在浏览器端保留了 Haskell 的抽象能力，放弃了默认惰性，换来可预测的性能与较小的产物。
 
 **Elm** 同样是面向前端的纯函数语言，但刻意做小：没有类型类，整个程序由固定的 Elm 架构
-（model–update–view）组织。Haskell 用户会熟悉它的语法，却不会把它当作 Haskell 在浏览器上
-的移植。
+（model–update–view）组织。Haskell 用户会熟悉它的语法，却不会把它当作 Haskell 在浏览器上的移植。
 
-**Frege** 是 JVM 上的 Haskell：把 Haskell 语义搬进 Java 平台并与之互操作。项目已停止开发，
-但代表"Haskell 语义、更换运行平台"这条路线；同一条路线上还有 GHCJS 与 Haste，它们把
-Haskell（或子集）直接编译为 JavaScript，保留语义，代价是生成代码体积大。
+**Frege** 是 JVM 上的 Haskell：把 Haskell 语义搬进 Java 平台并与之互操作。项目已停止开发，但代表"Haskell 语义、更换运行平台"这条路线；同一条路线上还有 GHCJS 与 Haste，它们把 Haskell（或子集）直接编译为 JavaScript，保留语义，代价是生成代码体积大。
 
-**Clean** 与 Haskell 同源：两者都出自惰性纯函数语言的传统，共享惰性求值、纯函数、代数数据
-类型这些核心特性，独立发展至今。Clean 用唯一性类型（uniqueness types）把副作用写进类型，
-Haskell 的答案是单子（第 9 章）。
+**Clean** 与 Haskell 同源：两者都出自惰性纯函数语言的传统，共享惰性求值、纯函数、代数数据类型这些核心特性，独立发展至今。Clean 用唯一性类型（uniqueness types）把副作用写进类型，Haskell 的答案是单子（第 9 章）。
+
+**Curry**（[curry-lang.org](https://www.curry-lang.org/)）把 Haskell 与逻辑编程合在一起：核心是惰性
+纯函数语言，语法与类型类一脉相承，另外加了自由变量与非确定性——同一个调用可以返回多个结果，
+求值既可以当函数计算，也可以当约束求解。它代表"把搜索放回语言内部"这条路线。
+
+**Koka**（[文档](https://koka-lang.github.io/koka/doc/index.html)）是严格求值的研究语言，语法接近
+Haskell 与 ML，重点是**效应类型**：函数签名写一行效应（如 `console`、`exn`），由行多态组合，
+副作用因此在类型里可见，不需要单子；内存管理用 Perceus 引用计数。它与 Haskell 的对照最直接——
+两者都把副作用写进类型，一个用效果行，一个用单子。
 
 **Idris** 语法接近 Haskell，类型系统强一档：类型可以依赖值（依赖类型），能在类型中写出
-"长度为 $n$ 的列表"这类精确性质。第 3 章的 HoTT 讨论是同一方向的数学基础。对 Haskell 读者，
-Idris 展示的是"把更多约束交给编译器"的极限。
+"长度为 $n$ 的列表"这类精确性质。第 3 章的 HoTT 讨论是同一方向的数学基础。对 Haskell 读者，Idris 展示的是"把更多约束交给编译器"的极限。
 
-对照之下，Haskell 独有的部分是默认惰性、以 `IO` 组织副作用，以及 GHC 的工程生态；语法、
+对照之下，Haskell 独有的部分是默认惰性、以 `IO` 单子组织副作用，以及 GHC 的工程生态；语法、
 ADT、类型类与纯函数则是整个家族共享的面。
 
 ## 1.6 惰性求值与副作用
 
-### 惰性
+### 1.6.1 惰性
 
 下面这个定义不产生计算，也不会陷入死循环：
 
@@ -488,7 +481,7 @@ Python 中表达同一件事需使用生成器：`(x*x for x in itertools.count(
 求值，内存占用可达数百 MB；正确写法是严格的 `foldl'`。第 2 章将详述这一问题。此处只需记住：
 惰性把求值时机交给运行时，代价由使用者承担。
 
-### 副作用
+### 1.6.2 副作用
 
 初学者常见的疑问是：既然函数不能有**副作用**（side effect），`print` 如何解释？
 
@@ -532,6 +525,10 @@ Haskell 处理副作用的方式不是禁止，而是**把副作用写进类型*
   本章未展开范畴论，但 1.3 节使用的对象与态射语言与该节定义一致。
 - **PureScript 文档**。"[Related Projects](https://github.com/purescript/documentation/blob/master/Related-Projects.md)"。
   1.5 节对派生语言与同源语言的对比据此文档。
+- **Curry 官网**。<https://www.curry-lang.org/>。1.5.2 节的 Curry 简介依据其文档：惰性核心、
+  自由变量与非确定性求值。
+- **Koka 文档**。<https://koka-lang.github.io/koka/doc/index.html>。1.5.2 节的 Koka 简介依据其
+  语言手册：效应行、行多态与 Perceus 引用计数。
 - **Haskell 官网**。<https://www.haskell.org/>。下载、教程与社区入口，1.1 节的 GHC 与 GHCi
   都可以从这里获取。
 - **GHC 用户指南**。<https://downloads.haskell.org/ghc/latest/docs/users_guide/>，其中
