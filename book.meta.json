@@ -258,7 +258,7 @@
         "file": "ch11-package.md",
         "title": "模块、包、cabal、测试与文档",
         "words": 12000,
-        "status": "空",
+        "status": "试写稿",
         "verification": "L2",
         "hook": "以本书自己的 code/ 工程为案例",
         "forward_refs": []
