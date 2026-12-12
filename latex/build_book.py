@@ -246,7 +246,7 @@ TABLE_CAPTIONS = {
         ("tab:5-1", "五个例子的对照", "small"),
     ],
     "ch06": [
-        ("tab:6-1", "**Set** 与 **Hask** 的逐项对照", "footnotesize"),
+        ("tab:6-1", "\\textbf{Set} 与 \\textbf{Hask} 的逐项对照", "footnotesize"),
     ],
     "ch07": [
         ("tab:7-1", "三个层次的对照", "small"),

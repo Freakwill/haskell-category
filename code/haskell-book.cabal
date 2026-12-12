@@ -25,6 +25,9 @@ library
                       Ch09.Instances
                       Ch09.STArrays
                       Ch10.Transformers
+                      Ch11.Expr
+                      Ch11.Eval
+                      Ch11.Pretty
                       Ch13.Numeric
                       Ch13.Vector
                       Ch13.Symbolic

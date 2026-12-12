@@ -20,6 +20,9 @@ import qualified Ch09.Instances     as I9
 import qualified Ch09.Motivation    as M9
 import qualified Ch09.STArrays      as ST9
 import qualified Ch10.Transformers  as T10
+import qualified Ch11.Expr          as X11
+import qualified Ch11.Eval          as E11
+import qualified Ch11.Pretty        as P11
 import qualified Ch13.Autodiff     as D13
 import qualified Ch13.Numeric       as N13
 import qualified Ch13.Regression    as R13
@@ -445,3 +448,14 @@ main = hspec $ do
     it "自动微分与符号求导逐点一致" $
       map (\x -> D13.derivAt D13.polyDemo x - S13.eval [("x", x)] S13.derivDemo)
         [1, 2, 3] `shouldBe` [0, 0, 0]
+
+  describe "Ch11 模块、包与文档" $ do
+    it "demo 求值为 -6" $
+      E11.eval X11.demo `shouldBe` (-6)
+
+    it "取负满足 eval (Neg e) = negate (eval e)" $
+      E11.eval (X11.Neg (X11.Add (X11.Lit 2) (X11.Lit 3))) `shouldBe` (-5)
+
+    it "打印与求值互不干扰" $
+      P11.pretty X11.demo `shouldBe` "-((1 + (2 + 3)))"
+

@@ -1,0 +1,11 @@
+#!/bin/sh
+# 书稿提交前检查：章节编号与段落折行。
+cd "$(git rev-parse --show-toplevel)" || exit 1
+python3 tools/number_sections.py --check || {
+    echo "标题编号不是 N.k 形式；运行 python3 tools/number_sections.py 修复" >&2
+    exit 1
+}
+python3 tools/join_paragraphs.py --check || {
+    echo "存在硬折行段落；运行 python3 tools/join_paragraphs.py 修复" >&2
+    exit 1
+}
