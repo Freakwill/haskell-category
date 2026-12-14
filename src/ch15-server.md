@@ -114,6 +114,47 @@ Ch15 最小 HTTP 服务器
 125 examples, 0 failures
 ```
 
+### 15.3.4 把本地服务暴露到外网
+
+`serve` 绑定的是 `127.0.0.1`，只有本机能访问。给别人演示、接第三方 webhook、用手机访问，都需要一个公网入口。最省事的办法是**临时隧道**：本机主动向中继发起连接，中继分配一个公网域名，把请求转发回本机——不需要有公网 IP，也不需要改路由器。
+
+**localtunnel**（Node 包，免注册）。两个终端：
+
+```
+$ cabal run book-server               # 终端 1：起在 127.0.0.1:8123
+$ npx --yes localtunnel --port 8123   # 终端 2
+your url is: https://dirty-birds-tell.loca.lt
+```
+
+拿到域名后，从任何地方访问的都是同一个 Haskell 进程。公网 curl 的实测输出：
+
+```
+$ curl -i https://dirty-birds-tell.loca.lt/health
+HTTP/1.1 200 OK
+content-type: text/plain; charset=utf-8
+content-length: 3
+
+ok
+```
+
+状态行、正文与 15.3.3 节本机访问时一致；响应里另有中继加的头（`x-robots-tag`、`x-localtunnel-agent-ips` 等，此处略去），它们是流量经过中继的证据。
+
+**cloudflared** 是同一思路的另一种实现，临时隧道同样免注册：
+
+```
+$ brew install cloudflared
+$ cloudflared tunnel --url http://127.0.0.1:8123
+```
+
+输出里会出现 `https://<随机串>.trycloudflare.com`，用法与 localtunnel 相同（本机未安装，此条未实测）。长期服务则应改用命名隧道加自己的域名，需要 Cloudflare 账号与 DNS 配置，超出本章范围。
+
+⚠️ 隧道解决的是**可达性**，不是安全性。四条必须记住：
+
+- 知道域名的人都能访问，本章的服务器没有任何认证；不要把真实数据或未授权的文件挂在后面。
+- 域名随机、每次启动都变，只适合演示与联调。
+- HTTPS 只到中继为止，中继能看到明文请求与响应。
+- 15.4 节的问题（分包、关闭、长度、编码）一个都不会因为加了隧道而消失。
+
 ## 15.4 常见错误
 
 **`Content-Length` 按字符数写，正文用 Char8 打包。** 本章的 `renderResponse` 只适用于 ASCII 正文，注释里已标明。中文会同时错两处：长度与内容。实测（`code/probes/Ch15/Char8.hs`）：
@@ -149,7 +190,8 @@ other-modules for ‘haskell-book-0.1.0.0-inplace-book-server’ :
 3. **资源**：用 `bracket` 重写 `serve` 的连接部分，使异常时连接也被关闭；指出异常可能发生在哪几行。
 4. **编码**：按 15.4 节第一条把正文改成 `Text` 并正确计算 `Content-Length`，加一条中文路由 `/hello`，用 curl 验收。
 5. **并发**：用第 12 章的 `mapConcurrently` 同时发 20 个请求，断言全部得到 200；解释为什么服务器不需要为此改动。
-6. **类型化**：把手写路由表写成 `servant` 的 `type API = "health" :> Get '[PlainText] String`（不要求编译，查文档即可），并列出它相比 `route` 多保证了什么、少保证了什么。
+6. **联调**：用 localtunnel 或 cloudflared 把 `book-server` 暴露到外网，从另一台设备访问 `/health`，记录中继新增的响应头，并说明它们是谁加的、为什么本机的响应里没有。
+7. **类型化**：把手写路由表写成 `servant` 的 `type API = "health" :> Get '[PlainText] String`（不要求编译，查文档即可），并列出它相比 `route` 多保证了什么、少保证了什么。
 
 ## 参考文献
 
