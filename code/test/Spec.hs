@@ -23,6 +23,9 @@ import qualified Ch10.Transformers  as T10
 import qualified Ch11.Expr          as X11
 import qualified Ch11.Eval          as E11
 import qualified Ch11.Pretty        as P11
+import qualified Ch12.Concurrency   as C12
+import qualified Ch15.Server        as S15
+import qualified Data.ByteString.Char8 as BS
 import qualified Ch13.Autodiff     as D13
 import qualified Ch13.Numeric       as N13
 import qualified Ch13.Regression    as R13
@@ -458,4 +461,36 @@ main = hspec $ do
 
     it "打印与求值互不干扰" $
       P11.pretty X11.demo `shouldBe` "-((1 + (2 + 3)))"
+
+  describe "Ch12 并发与 STM" $ do
+    it "MVar 计数器收满 n 次信号后为 n" $
+      C12.countWithMVar 20 >>= (`shouldBe` 20)
+
+    it "并发 map 保持原顺序" $
+      C12.mapConcurrently (pure . (* 2)) [1, 2, 3] >>= (`shouldBe` [2, 4, 6])
+
+    it "双向转账后总额不变" $
+      C12.demoTransfer >>= (`shouldBe` (80, 20))
+
+    it "retry 等到另一个线程写入 42" $
+      C12.demoRetry >>= (`shouldBe` 42)
+
+    it "par 不改变结果" $
+      C12.parPair 20 `shouldBe` (6765, 10946)
+
+  describe "Ch15 最小 HTTP 服务器" $ do
+    it "请求行解析出方法与路径" $
+      S15.parseRequestLine "GET /health HTTP/1.1" `shouldBe` Just ("GET", "/health")
+
+    it "非法请求行被拒绝" $
+      S15.parseRequestLine "GET" `shouldBe` Nothing
+
+    it "路由：/health 返回 200" $
+      S15.route "/health" `shouldBe` (200, "ok\n")
+
+    it "未知路径返回 404" $
+      S15.route "/nope" `shouldBe` (404, "not found\n")
+
+    it "响应带 Content-Length" $
+      BS.isInfixOf (BS.pack "Content-Length: 3") (S15.renderResponse 200 "ok\n") `shouldBe` True
 

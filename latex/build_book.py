@@ -255,6 +255,9 @@ TABLE_CAPTIONS = {
         ("tab:8-1", "应用函子与 lax monoidal 分量的对应", "footnotesize"),
         ("tab:8-2", "Python 与 Haskell 的配对语义对照", "small"),
     ],
+    "ch15": [
+        ("tab:15-1", "四种服务器方案的分层对照", "footnotesize"),
+    ],
     "ch10": [
         ("tab:10-1", "五种效应的手写形状与变换器形状", "small"),
         ("tab:10-2", "同一段代码在两个栈上的结果", "footnotesize"),

@@ -42,13 +42,13 @@
 
 ### 10.2.1 定义
 
-**定义 10.1（单子变换器）** 设 $\mathcal{C}$ 是范畴。$\mathcal{C}$ 上的**单子变换器**（monad transformer）是一个对应 $T$，把 $\mathcal{C}$ 上的每个单子 $m$ 变成 $\mathcal{C}$上的单子 $Tm$，并给每个 $m$ 一个自然变换
+**定义 10.1（单子变换器）**：设 $\mathcal{C}$ 是范畴。$\mathcal{C}$ 上的**单子变换器**（monad transformer）是一个对应 $T$，把 $\mathcal{C}$ 上的每个单子 $m$ 变成 $\mathcal{C}$上的单子 $Tm$，并给每个 $m$ 一个自然变换
 
 $$\mathrm{lift} \colon m \Rightarrow Tm,$$
 
 要求 $\mathrm{lift}$ 是**单子同态**（monad morphism）：它把 $m$ 的单位送到 $Tm$ 的单位，并把 $m$ 的结合送到 $Tm$ 的结合。把这句话写成等式，就是下面的定理 10.1。记号沿用第 9 章：$\eta$ 是单位，$\triangleright$ 是单子的结合（Kleisli 求值）。
 
-**定理 10.1（`lift` 是单子同态）** 对任意 $u \colon a$、$x \colon m\,a$ 与$k \colon a \to m\,b$：
+**定理 10.1（`lift` 是单子同态）**：对任意 $u \colon a$、$x \colon m\,a$ 与$k \colon a \to m\,b$：
 
 $$\mathrm{lift}(\eta\,u) = \eta\,u, \qquad
 \mathrm{lift}(x \triangleright k) = \mathrm{lift}\,x \triangleright (\mathrm{lift} \circ k).$$
@@ -57,7 +57,7 @@ $$\mathrm{lift}(\eta\,u) = \eta\,u, \qquad
 
 ### 10.2.2 `StateT` 的形状
 
-**定义 10.2（`StateT`）** 对固定的状态类型 $s$，定义
+**定义 10.2（`StateT`）**：对固定的状态类型 $s$，定义
 
 $$(T\,m)\,a = s \to m\,(a \times s).$$
 
@@ -65,7 +65,7 @@ $$(T\,m)\,a = s \to m\,(a \times s).$$
 
 $m$ 原有的效应没有被删除，只是被包在里面：$s \to$ 在最外层，$m$ 在中间，$(\times s)$在最内层。这个顺序正是 10.1.2 节说的"效应顺序固定"。
 
-**定理 10.2（`StateT` 把单子变成单子）** 若 $m$ 是单子，则 $Tm$ 是单子，其单位与结合为
+**定理 10.2（`StateT` 把单子变成单子）**：若 $m$ 是单子，则 $Tm$ 是单子，其单位与结合为
 
 $$\eta\,u = \lambda s.\ \eta_m\,(u, s), \qquad
 (x \triangleright k)\,s = (x\,s) \triangleright_m\bigl(\lambda (a, s').\ k\,a\,s'\bigr),$$
@@ -132,7 +132,7 @@ $$\eta\,u = \lambda s.\ \eta_m\,(u, s), \qquad
 
 手写 `lift` 的麻烦在层数一多就显现：三层栈里访问最内层的错误要写 `lift (lift …)`，而且一旦调整层序，所有 `lift` 的层数都要改。`mtl` 的做法是给每种能力一个类，代码只要求能力存在，具体在第几层由类型决定。
 
-**定义 10.3（能力类）** `mtl` 为每种常见效应提供一个类：
+**定义 10.3（能力类）**：`mtl` 为每种常见效应提供一个类：
 
 ```haskell
 class Monad m => MonadState s m | m -> s where
@@ -141,7 +141,7 @@ class Monad m => MonadState s m | m -> s where
 class Monad m => MonadReader r m | m -> r where
     ask   :: m r
     local :: (r -> r) -> m a -> m a
-class Monad e => MonadError e m | m -> e where
+class Monad m => MonadError e m | m -> e where
     throwError :: e -> m a
     catchError :: m a -> (e -> m a) -> m a
 class (Monad m, Monoid w) => MonadWriter w m | m -> w where
@@ -188,7 +188,7 @@ class (Monad m, Monoid w) => MonadWriter w m | m -> w where
 
 📌 读栈的口诀：**`run` 由外向内，外层先执行，外层决定内层是否被丢弃。** `StateT`在内、`ExceptT` 在外，状态留下；`ExceptT` 在内、`StateT` 在外，状态丢失。两者都合法，选哪个取决于业务：扣款、计数这类"发生过就不能撤销"的效应要放在错误的外层；临时草稿放在内层，失败时整段作废。
 
-💬 这也是为什么"把 `Either` 换成 `MaybeT`"不是纯重构：换层就换语义。第 8 章的`Validation` 与 `ExceptT` 的分歧是同一件事的另一种表现——累积还是短路，取决于用`<*>` 还是 `>>=`，而层序决定用的是哪一个。
+💬 这也是为什么"把 `Either` 换成 `MaybeT`"不是纯重构：换层就换语义。第 8 章的`Validation` 与 `ExceptT` 的分歧是同一件事的另一种表现——累积还是短路，取决于用 `<*>` 还是 `>>=`；这与层序无关，是组合子的选择。
 
 ### 10.4.3 三个包与一条替代路线
 
@@ -252,7 +252,7 @@ probes/ask-without-reader.hs:7:7: error: [GHC-83865]
 1. **改写**：把 10.3.1 节的 `countedCheck` 改成两层栈`ReaderT Int (MyStateT Int (Either String))`，让上限从环境读，而不是写死。
 2. **实现**：为 `MyStateT` 写 `hoist`：`(forall a. m a -> n a) -> MyStateT s m a ->MyStateT s n a`，并说明参数为什么必须是自然变换（对**所有** `a` 一致），而不是只对某个类型成立的函数。
 3. **证明**：设 $m$ 是单子、$T$ 是 `StateT s`。证明 $Tm$ 的两条单位律：对任意$x \colon Tm\,a$，$\eta \triangleright x = x$ 与 $x \triangleright \eta = x$（逐项代入定义 10.2）。
-4. **实验**：把表 10.2 的第二个栈换成 `StateT Int (ExceptT String Identity)`，先用 `runStateT`、再用 `runExceptT`，写出两种 `run` 顺序的结果，并指出哪一种与`stackStateInside` 相同。
+4. **实验**：把表 10.2 的第二个栈换成 `StateT Int (ExceptT String Identity)`。说明为什么这里的 `run` 顺序只有一种合法写法，写出它的结果，并指出它与 `stackStateInside` 还是 `stackErrorInside` 相同。
 5. **构造**：试着写一个 `Monad` 实例，使 `StateT Int` 在失败时**保留**状态。若做不出来，说明卡在哪一步——为什么"保留状态"与"失败丢值"这两件事在同一个配对里无法同时满足。
 6. **判断**：`WriterT [String]` 套在 `StateT Int` 外、以及反过来，日志与状态的交错顺序是否相同？用两次 `tell` 与两次 `modify` 构造一个能区分的例子。
 7. **实现**：用 `ExceptT String (StateT Int Identity)` 写一个"最多执行三次"的重试：失败时计数加一，计数到 3 就返回 `Left`，并断言最终状态为 3。

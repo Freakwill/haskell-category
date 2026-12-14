@@ -268,7 +268,7 @@
         "file": "ch12-concurrency.md",
         "title": "并发与并行：async、STM、par",
         "words": 14000,
-        "status": "空",
+        "status": "试写稿",
         "verification": "L2",
         "hook": "STM 的 monad 结构与可组合性",
         "forward_refs": []
@@ -300,7 +300,7 @@
         "file": "ch15-server.md",
         "title": "设计一个服务器",
         "words": 12000,
-        "status": "空",
+        "status": "试写稿",
         "verification": "L2",
         "hook": "servant/scotty；路由即类型；IO 与并发在此汇合",
         "forward_refs": []
