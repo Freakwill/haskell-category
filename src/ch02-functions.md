@@ -439,7 +439,7 @@ f (g 3)      -- 用括号
 4. 证明 `foldr (:) [] = id`。
 5. 定义 `foldlFromRight :: (b -> a -> b) -> b -> [a] -> b`，仅用 `foldr` 实现。（提示：让累加器本身是一个函数。）
 6. 用 β-归约展开 `church2 (+1) 0` 得到 2；在 ghci 里输入同式核对，再验证`churchTrue 1 2` 与 `churchFalse 1 2` 分别选出第一、第二个参数。
-7. **Y 组合子。** 无类型 λ 演算里$Y := \lambda f.\,(\lambda x.\,f\,(x\,x))\,(\lambda x.\,f\,(x\,x))$。(1) 用一次 β-归约验证 $Y\,f = f\,(Y\,f)$：递归定义因此可以写成"函数的不动点"，不需要名字引用自己。(2) Haskell 里可以直接写 `y f = f (y f)`。用它实现一个不用显式递归的阶乘：
+7. **Y 组合子。**  λ 演算里 $Y := \lambda f.\,(\lambda x.\,f\,(x\,x))\,(\lambda x.\,f\,(x\,x))$。(1) 用一次 β-归约验证 $Y\,f = f\,(Y\,f)$：递归定义因此可以写成"函数的不动点"，不需要名字引用自己。(2) Haskell 里可以直接写 `y f = f (y f)`。用它实现一个不用显式递归的阶乘：
 
    ```haskell
    fact :: Integer -> Integer

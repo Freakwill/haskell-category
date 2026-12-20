@@ -140,7 +140,7 @@ TIKZ_CAT = """```{=latex}
 \\end{tikzpicture}
 \\end{center}
 
-$g \\circ f\\colon a \\to c$ 表示先 $f$ 后 $g$。
+$g \\circ f\： a \\to c$ 表示先 $f$ 后 $g$。
 ```"""
 
 TIKZ_CHAIN = """```{=latex}
