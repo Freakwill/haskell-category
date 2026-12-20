@@ -50,7 +50,7 @@ $$
 
 恒等律说把"装在语境里的恒等"应用上去等于没动；同态律说 `pure` 与 `<*>` 配合等价于先在语境外应用函数；复合律是 `fmap` 复合律的 `<*>` 版本；交换律说先提供函数还是先提供参数不影响结果。四条与 6.2 节的两条 `fmap` 定律合起来，构成应用函子的完整义务。
 
-**定理 8.1（`fmap` 与 `<*>` 的关系）**：对任意 $x \colon T a$ 与 $f \colon a \to b$，
+**定理 8.1（`fmap` 与 `<*>` 的关系）**：对任意 $x ： T a$ 与 $f ： a \to b$，
 
 $$\eta\,f \circledast x = T(f)(x)$$
 
@@ -96,7 +96,7 @@ $$
 
 ### 8.3.2 lax monoidal 函子
 
-**定义 8.4（lax monoidal 函子）**：设 $\mathcal{C}$、$\mathcal{D}$ 是幺半范畴（monoidal category）。函子$T\colon\mathcal{C}\to\mathcal{D}$ 带上一个态射 $\eta\colon 1_{\mathcal{D}} \to T(1_\mathcal{C})$与一族态射 $\mu_{a,b}\colon Ta \otimes Tb \to T(a \otimes b)$，且满足结合性与单位的一致性条件，称为 lax monoidal 函子。
+**定义 8.4（lax monoidal 函子）**：设 $\mathcal{C}$、$\mathcal{D}$ 是幺半范畴（monoidal category）。函子$T：\mathcal{C}\to\mathcal{D}$ 带上一个态射 $\eta： 1_{\mathcal{D}} \to T(1_\mathcal{C})$与一族态射 $\mu_{a,b}： Ta \otimes Tb \to T(a \otimes b)$，且满足结合性与单位的一致性条件，称为 lax monoidal 函子。
 
 **Hask** 的幺半群结构取 $1 = ()$、$\otimes = \times$。
 
@@ -104,9 +104,9 @@ $$
 
 | lax monoidal 分量 | **Hask** 版本 | Haskell 写法 |
 |---|---|---|
-| $\eta\colon 1 \to T1$ | $() \to f\;()$ | `pure ()` |
+| $\eta： 1 \to T1$ | $() \to f\;()$ | `pure ()` |
 | 由 $\eta$ 导出的 $a \to Ta$ | 任意值装进语境 | `pure` |
-| $\mu_{a,b}\colon Ta \times Tb \to T(a \times b)$ | 一对语境值合成语境积 | `(,) <$> fa <*> fb` |
+| $\mu_{a,b}： Ta \times Tb \to T(a \times b)$ | 一对语境值合成语境积 | `(,) <$> fa <*> fb` |
 | 由 $\mu$ 与求值导出的 $T(a \to b) \times Ta \to Tb$ | 语境里的函数应用到语境值 | `<*>` |
 
 四条定律与 lax monoidal 的一致性条件一一对应：恒等律与同态律对应单位一致性，复合律与交换律对应结合性与自然性。lax 的意思是 $\mu$ 只要求一个方向，不要求可逆。`Maybe` 的 $\mu$ 把 `(Nothing, Just b)`与 `(Just a, Nothing)` 都送到 `Nothing`，反向无法区分这两种输入，因此 $\mu$ 不是同构。

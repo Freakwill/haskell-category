@@ -16,7 +16,7 @@
 
 ## 7.2 自然变换
 
-**定义 7.1（自然变换）**：设 $T,S\colon\mathcal{C}\to\mathcal{D}$ 是函子。自然变换$\alpha\colon T\Rightarrow S$ 给每个对象 $a$ 指定态射 $\alpha_a\colon Ta\to Sa$，并要求对每个$f\colon a\to b$ 下图交换：
+**定义 7.1（自然变换）**：设 $T,S：\mathcal{C}\to\mathcal{D}$ 是函子。自然变换$\alpha： T\Rightarrow S$ 给每个对象 $a$ 指定态射 $\alpha_a： Ta\to Sa$，并要求对每个$f： a\to b$ 下图交换：
 
 ```
         Tf
@@ -92,7 +92,7 @@ $$
 
 1. 定义 `eitherToList :: Either e a -> [a]`，证明它是从 `Either e` 到列表的自然变换。
 2. 给出一个 `Maybe Int -> [Int]` 函数，它不是自然变换；用具体的 `f` 与 `x` 写出自然性方块两边不同的结果。
-3. 设 $\alpha\colon T\Rightarrow S$、$\beta\colon S\Rightarrow U$ 是自然变换，证明按分量复合的$\beta\circ\alpha$ 仍满足自然性。
+3. 设 $\alpha： T\Rightarrow S$、$\beta： S\Rightarrow U$ 是自然变换，证明按分量复合的$\beta\circ\alpha$ 仍满足自然性。
 4. 说明为什么 $\mathrm{Hom}(a,-)$ 与 $\mathrm{Hom}(Ta,T-)$ 都是从 **Hask** 到 **Set** 的函子，并写出它们在对象与态射上的作用。
 
 ## 参考文献

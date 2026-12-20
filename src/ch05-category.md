@@ -23,13 +23,13 @@ f . id        = f            -- 右单位
 **定义 5.1（范畴）**：一个范畴 $\mathcal{C}$ 由三部分组成：
 
 1. **对象**的汇集 $\mathrm{Ob}(\mathcal{C})$；
-2. 对每一对对象 $a, b$，一个**态射**的汇集 $\mathrm{Hom}_{\mathcal{C}}(a, b)$，其中的元素写作 $f \colon a \to b$；
-3. 对每个对象 $a$，一个**恒等态射** $1_a \colon a \to a$；对每一对可复合的态射$f \colon a \to b$、$g \colon b \to c$，一个**复合** $g \circ f \colon a \to c$。
+2. 对每一对对象 $a, b$，一个**态射**的汇集 $\mathrm{Hom}_{\mathcal{C}}(a, b)$，其中的元素写作 $f ： a \to b$；
+3. 对每个对象 $a$，一个**恒等态射** $1_a ： a \to a$；对每一对可复合的态射$f ： a \to b$、$g ： b \to c$，一个**复合** $g \circ f ： a \to c$。
 
 并要求两条公理成立：
 
-- **结合律**：对 $f \colon a \to b$、$g \colon b \to c$、$h \colon c \to d$，$$h \circ (g \circ f) = (h \circ g) \circ f$$
-- **单位律**：对 $f \colon a \to b$，$$1_b \circ f = f = f \circ 1_a$$
+- **结合律**：对 $f ： a \to b$、$g ： b \to c$、$h ： c \to d$，$$h \circ (g \circ f) = (h \circ g) \circ f$$
+- **单位律**：对 $f ： a \to b$，$$1_b \circ f = f = f \circ 1_a$$
 
 💬 有些文献额外要求不同 hom-集不相交：当 $a \neq c$ 或 $b \neq d$ 时，$\mathrm{Hom}(a, b) \cap \mathrm{Hom}(c, d) = \varnothing$。这样每个箭头就带唯一的定义域（domain）与陪域（codomain），可以省去类型标注。本书保留标注（Haskell 的函数同样带类型），两种表述等价；交叉阅读其他文献时留意这一差别即可。
 
@@ -68,14 +68,14 @@ f . id        = f            -- 右单位
 
 始与终互为对偶：把箭头方向反过来，始对象即终对象。**Set** 中始对象是空集（对任意集合 $A$，空函数是唯一的 $\varnothing \to A$），终对象是单点集；其他范畴的例子见各实例。
 
-**定义 5.4（单态射与满态射）**：态射 $f \colon a \to b$ 称为
+**定义 5.4（单态射与满态射）**：态射 $f ： a \to b$ 称为
 
-- **单态射**（monomorphism，**mono**），若对任意 $g, h \colon x \to a$，$f \circ g = f \circ h$ 蕴含 $g = h$（左可消）；
-- **满态射**（epimorphism，**epi**），若对任意 $g, h \colon b \to x$，$g \circ f = h \circ f$ 蕴含 $g = h$（右可消）。
+- **单态射**（monomorphism，**mono**），若对任意 $g, h ： x \to a$，$f \circ g = f \circ h$ 蕴含 $g = h$（左可消）；
+- **满态射**（epimorphism，**epi**），若对任意 $g, h ： b \to x$，$g \circ f = h \circ f$ 蕴含 $g = h$（右可消）。
 
 🦂 单与满用消去律定义：一般范畴没有元素，只有态射。**Set** 中它们恰好与单射、满射一致，而一般范畴中则不然；单且满一般也不蕴含同构。偏序范畴是最方便的反例：每对对象之间至多一个箭头，消去律自动成立，因此**每个箭头都既单又满**；但 $a \le b$ 且 $a \neq b$ 时，那个箭头没有逆，因而不是同构。
 
-**定义 5.5（同构）**：态射 $f \colon a \to b$ 称为**同构**，记 $a \cong b$，若存在 $g \colon b \to a$ 使得
+**定义 5.5（同构）**：态射 $f ： a \to b$ 称为**同构**，记 $a \cong b$，若存在 $g ： b \to a$ 使得
 
 $$g \circ f = 1_a, \qquad f \circ g = 1_b$$
 
@@ -239,7 +239,7 @@ $\mathbb{Z}/3$ 在模 3 加法下满足结合律。这原是一个算术事实�
 **定义 5.6（函子）**：从 $\mathcal{C}$ 到 $\mathcal{D}$ 的函子 $T$ 由两部分组成：
 
 - 对象上的映射：$a \mapsto Ta$；
-- 态射上的映射：$f \colon a \to b \mapsto Tf \colon Ta \to Tb$。
+- 态射上的映射：$f ： a \to b \mapsto Tf ： Ta \to Tb$。
 
 并要求保恒等与保复合：
 
@@ -251,7 +251,7 @@ $$T(1_a) = 1_{Ta}, \qquad T(g \circ f) = Tg \circ Tf$$
 
 ### 5.4.2 实例
 
-**幂集函子。** $P \colon \mathbf{Set} \to \mathbf{Set}$ 把集合 $A$ 送到它的幂集 $P(A)$，把函数 $f \colon A \to B$ 送到直像映射 $P(f): S \mapsto f(S)$，其中 $f(S):= \{f(s) : s \in S\}$ 由 $S$ 中元素的像组成（$f(S)$ 称为 $S$ 在 $f$ 下的**直像**，direct image；与逆像 $f^{-1}(T) = \{a : f(a) \in T\}$ 相对）。$P(1_A)$ 把每个子集送到自身，故保恒等；$P(g \circ f)(S) = g(f(S)) = P(g)\bigl(P(f)(S)\bigr)$，故保复合。
+**幂集函子。** $P ： \mathbf{Set} \to \mathbf{Set}$ 把集合 $A$ 送到它的幂集 $P(A)$，把函数 $f ： A \to B$ 送到直像映射 $P(f): S \mapsto f(S)$，其中 $f(S):= \{f(s) : s \in S\}$ 由 $S$ 中元素的像组成（$f(S)$ 称为 $S$ 在 $f$ 下的**直像**，direct image；与逆像 $f^{-1}(T) = \{a : f(a) \in T\}$ 相对）。$P(1_A)$ 把每个子集送到自身，故保恒等；$P(g \circ f)(S) = g(f(S)) = P(g)\bigl(P(f)(S)\bigr)$，故保复合。
 
 **单调映射。** 把偏序集看作范畴（5.2.1 节），对象是元素，箭头是 $a \le b$ 给出的那一个。两个偏序集之间的函子就是**单调映射**：$a \le b$ 蕴含 $Ta \le Tb$。保恒等与保复合自动成立，因为每对对象之间至多一个箭头。
 
@@ -314,7 +314,7 @@ $Th \ne Tg \circ Tf$，复合律不成立，所以这不是函子。
 3. 把定义 5.1 中的恒等换成只满足左单位律 $e \circ f = f$ 的箭头（不要求 $f \circ e = f$），唯一性还成立吗？若成立，给出证明；若不成立，构造一个有两个左恒等的范畴。5.3 节的 ◇ 已给出双侧恒等唯一性的证明，可作对照。
 4. 证明：若 $T$ 是函子、$f$ 是同构，则 $Tf$ 也是同构。
 5. 用 `Control.Category` 的 `Category` 类构造实例：态射取 `a -> Maybe b`，即 Kleisli 箭头，`id` 取 `return`，复合取 `(>=>)`，并验证三条定律。这一构造即第 9 章的 Kleisli 范畴。
-6. **部分函数范畴 Pfn。** 对象取集合；从 $A$ 到 $B$ 的态射是**部分函数** $f \colon A \rightharpoonup B$，即只在 $A$ 的某个子集 $\mathrm{dom}(f)$ 上有定义的函数。复合按"先 $f$ 后 $g$、只在两处都有定义的输入上取值"定义：
+6. **部分函数范畴 Pfn。** 对象取集合；从 $A$ 到 $B$ 的态射是**部分函数** $f ： A \rightharpoonup B$，即只在 $A$ 的某个子集 $\mathrm{dom}(f)$ 上有定义的函数。复合按"先 $f$ 后 $g$、只在两处都有定义的输入上取值"定义：
 
    $$\mathrm{dom}(g \circ f) = \{\, a \in \mathrm{dom}(f) : f(a) \in \mathrm{dom}(g) \,\},\qquad (g \circ f)(a) = g(f(a));$$
 

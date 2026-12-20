@@ -44,11 +44,11 @@
 
 **定义 10.1（单子变换器）**：设 $\mathcal{C}$ 是范畴。$\mathcal{C}$ 上的**单子变换器**（monad transformer）是一个对应 $T$，把 $\mathcal{C}$ 上的每个单子 $m$ 变成 $\mathcal{C}$上的单子 $Tm$，并给每个 $m$ 一个自然变换
 
-$$\mathrm{lift} \colon m \Rightarrow Tm,$$
+$$\mathrm{lift} ： m \Rightarrow Tm,$$
 
 要求 $\mathrm{lift}$ 是**单子同态**（monad morphism）：它把 $m$ 的单位送到 $Tm$ 的单位，并把 $m$ 的结合送到 $Tm$ 的结合。把这句话写成等式，就是下面的定理 10.1。记号沿用第 9 章：$\eta$ 是单位，$\triangleright$ 是单子的结合（Kleisli 求值）。
 
-**定理 10.1（`lift` 是单子同态）**：对任意 $u \colon a$、$x \colon m\,a$ 与$k \colon a \to m\,b$：
+**定理 10.1（`lift` 是单子同态）**：对任意 $u ： a$、$x ： m\,a$ 与$k ： a \to m\,b$：
 
 $$\mathrm{lift}(\eta\,u) = \eta\,u, \qquad
 \mathrm{lift}(x \triangleright k) = \mathrm{lift}\,x \triangleright (\mathrm{lift} \circ k).$$
@@ -251,7 +251,7 @@ probes/ask-without-reader.hs:7:7: error: [GHC-83865]
 
 1. **改写**：把 10.3.1 节的 `countedCheck` 改成两层栈`ReaderT Int (MyStateT Int (Either String))`，让上限从环境读，而不是写死。
 2. **实现**：为 `MyStateT` 写 `hoist`：`(forall a. m a -> n a) -> MyStateT s m a ->MyStateT s n a`，并说明参数为什么必须是自然变换（对**所有** `a` 一致），而不是只对某个类型成立的函数。
-3. **证明**：设 $m$ 是单子、$T$ 是 `StateT s`。证明 $Tm$ 的两条单位律：对任意$x \colon Tm\,a$，$\eta \triangleright x = x$ 与 $x \triangleright \eta = x$（逐项代入定义 10.2）。
+3. **证明**：设 $m$ 是单子、$T$ 是 `StateT s`。证明 $Tm$ 的两条单位律：对任意$x ： Tm\,a$，$\eta \triangleright x = x$ 与 $x \triangleright \eta = x$（逐项代入定义 10.2）。
 4. **实验**：把表 10.2 的第二个栈换成 `StateT Int (ExceptT String Identity)`。说明为什么这里的 `run` 顺序只有一种合法写法，写出它的结果，并指出它与 `stackStateInside` 还是 `stackErrorInside` 相同。
 5. **构造**：试着写一个 `Monad` 实例，使 `StateT Int` 在失败时**保留**状态。若做不出来，说明卡在哪一步——为什么"保留状态"与"失败丢值"这两件事在同一个配对里无法同时满足。
 6. **判断**：`WriterT [String]` 套在 `StateT Int` 外、以及反过来，日志与状态的交错顺序是否相同？用两次 `tell` 与两次 `modify` 构造一个能区分的例子。

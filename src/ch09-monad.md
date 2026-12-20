@@ -2,9 +2,8 @@
 
 > **状态**：试写稿 ｜ **目标**：4.0 万字 ｜ **代码**：`code/src/Ch09/`
 >
-> 写作提示：原第 10、11、12 章合并。等价性证明要写成人能读的，不是交换图堆砌；样章之一，
-> 半群视角是本书独有资产，须请数学同行复核；IO 的 `RealWorld` 只能当直觉，真实实现是
-> `State# RealWorld`，须明说；ST 可变数组一节演示真突变与 `runST` 的边界
+> 写作提示：等价性证明要写成人能读的，不是交换图堆砌；样章之一，
+> 半群视角是本书独有资产，须请数学同行复核；IO 的 `RealWorld` 只能当直觉，真实实现是 `State# RealWorld`，须明说；ST 可变数组一节演示真突变与 `runST` 的边界
 
 第 8 章把"给多个盒子里的值做运算"收敛为 `<*>`：盒子可以是 `Maybe`、列表、环境，但运算的结构只有一份。本章处理更常见的一类程序：每一步的结果决定下一步做什么。这类程序在第 8 章的框架里写不出来，`<*>` 无法表达"用这一步的结果选择下一步"。表达它的结构叫**单子（monad）**。
 
@@ -44,7 +43,7 @@
 {{#include ../code/src/Ch09/Motivation.hs:state-manual}}
 ```
 
-三个管道互不相干，却共用同一个形状：**值被包装在某个容器 `m` 里**（`Maybe`、列表、`s -> (a, s)`），每一步是 `a -> m b`，把它们接起来的东西总是`m a -> (a -> m b) -> m b`。对照见表 9.1。
+三个管道互不相干，却共用同一个模式：**值被包装在某个容器 `m` 里**（`Maybe`、列表、`s -> (a, s)`），每一步是 `a -> m b`，把它们接起来的东西总是`m a -> (a -> m b) -> m b`。对照见表 9.1。
 
 | 效应 | 包装类型 | 手写管道的方式 | 用 `>>=` 之后 |
 |---|---|---|---|
@@ -52,7 +51,7 @@
 | 多结果 | `[a]` | 嵌套 `concatMap` 加空表 | 只写一个结果 |
 | 状态 | `s -> (a, s)` | 手工传递状态 | 状态传递隐式化 |
 
-同一个形状出现三次不是巧合。它值得一个名字：**单子（monad）**。单子不是 Haskell 的发明，数学里先有它——9.2 节先用数学符号给出定义与三条定律，再给出它在 Haskell 中的表示。
+这个共同模式就是**单子（monad）**。单子不是 Haskell 的发明，数学里先有它——9.2 节先用数学符号给出定义与三条定律，再给出它在 Haskell 中的表示。
 
 ## 9.2 单子定义与 Haskell 表示
 
@@ -60,9 +59,9 @@
 
 **定义 9.1（单子）**：范畴 $\mathcal{C}$ 上的**单子**（monad）由三部分组成：
 
-- 一个自函子（endofunctor）$T \colon \mathcal{C} \to \mathcal{C}$；
-- 一个自然变换 $\eta \colon \mathrm{Id} \to T$，称为**单位**（unit）；
-- 一个自然变换 $\mu \colon T \circ T \to T$，称为**乘法**（multiplication）。
+- 一个自函子（endofunctor）$T ： \mathcal{C} \to \mathcal{C}$；
+- 一个自然变换 $\eta ： \mathrm{Id} \to T$，称为**单位**（unit）；
+- 一个自然变换 $\mu ： T \circ T \to T$，称为**乘法**（multiplication）。
 
 三者满足三条等式：
 
@@ -70,41 +69,80 @@ $$\mu \circ T\mu = \mu \circ \mu T, \qquad \mu \circ T\eta = \mathrm{id} = \mu \
 
 第一式是**结合律**：先压并里面还是外面，结果相同。后两式是**单位律**：先套 $\eta$再压并，等于什么都不做。记号沿用第 7 章：$T \mu$ 表示对第二层的 $T$ 用 $\mu$，$\mathrm{Id}$ 是恒等函子，$T \circ T$ 是函子复合。"单位"与"乘法"的名字来自类比：单子是"自函子范畴中的幺半群"，$\eta$ 是单位元、$\mu$ 是乘法（9.3.2 节展开）。
 
-**定义 9.2（Kleisli 求值）**：给定单子 $(T, \eta, \mu)$，对 $x \colon T a$ 与$f \colon a \to T b$ 定义
+**定义 9.2（Kleisli 求值）**：给定单子 $(T, \eta, \mu)$，对 $x ： T a$ 与 $f : a \to T b$ 定义
 
 $$x \triangleright f := \mu_b (T f (x))$$
 
 读作"把 $x$ 交给 $f$"，记 $\triangleright$ 为 **Kleisli 求值**（Kleisli evaluation）。Haskell 写作 `x >>= f = join (fmap f x)`（9.2.3 节）。
 
-**定理 9.1（Kleisli 求值满足三条定律）**：对任意单子 $(T, \eta, \mu)$、任意$z \colon a$、$x \colon T a$、$f \colon a \to T b$、$g \colon b \to T c$：
+**定理 9.1（Kleisli 求值满足三条定律）**：对任意单子 $(T, \eta, \mu)$、任意 $z: a$、$x ： T a$、$f ： a \to T b$、$g ： b \to T c$：
 
 $$\eta(z) \triangleright f = f(z), \qquad x \triangleright \eta = x, \qquad
-x \triangleright (\lambda a.\, f(a) \triangleright g) = (x \triangleright f) \triangleright g$$
-
+x \triangleright (\lambda z.\, f(z) \triangleright g) = (x \triangleright f) \triangleright g$$
 
 
 ◇ **定律的直觉依据。** 结合律若失败，压并两层容器的结果取决于先压哪一层——这正是"顺序执行"的定义被破坏。单位律若失败，$\eta$ 就夹带了额外操作，不再是"只是放入"；或者 $\mu$ 凭空改了容器。9.1 节的三个管道之所以能放心地一步步接下去，靠的就是这三条等式。
 
 ### 9.2.2 Kleisli 复合
 
-**定义 9.3（Kleisli 范畴）**：单子 $T$ 的 **Kleisli 范畴**对象与原范畴相同，态射是$a \to T b$ 形状的"带效果函数"，复合 $\ast_K$（**Kleisli 复合**）与恒等定义为
+**定义 9.3（Kleisli 范畴）**：单子 $T$ 的 **Kleisli 范畴**对象与原范畴相同，态射是 $a \to T b$ 形状的"带效果函数"。复合记作 $\circ_{\mathrm K}$（**Kleisli 复合**），恒等态射是 $\eta$：
 
-$$(g \ast_K f)(x) := f x \triangleright g, \qquad \mathrm{id} = \eta$$
+$$(g \circ_{\mathrm K} f)(x) := f(x) \triangleright g, \qquad \mathrm{id} = \eta$$
 
-**定理 9.2（Kleisli 复合满足范畴三公理）**：对任意单子 $(T, \eta, \mu)$ 与 Kleisli 态射 $f \colon a \to T b$、$g \colon b \to T c$、$h \colon c \to T d$：
+方向与普通复合一致：$g \circ_{\mathrm K} f$ 仍是"先 $f$ 后 $g$"。差别只在复合的定义里多了一次 Kleisli 求值——先把 $f$ 的结果交给 $g$，再把两层结构压并。
 
-$$\eta \ast_K f = f, \qquad f \ast_K \eta = f, \qquad
-(h \ast_K g) \ast_K f = h \ast_K (g \ast_K f)$$
+**公理的兑现。** 第 5 章要求态射能复合、复合有结合律、每个对象有恒等。对 Kleisli 范畴，这三条不再是假设，而是由单子定律推出的定理。
 
-这三条是定理 9.1 的翻译：两条恒等律对应两条单位律，结合律对应结合律。范畴的定义（第 5 章）要求态射能复合、复合有结合律、每个对象有恒等——Kleisli 复合把这些要求兑现给带效果的函数。
+**定理 9.2（Kleisli 复合满足范畴三公理）**：对任意单子 $(T, \eta, \mu)$ 与 Kleisli 态射 $f ：a \to T b$、$g ：b \to T c$、$h ：c \to T d$：
 
-Haskell 里 $\ast_K$ 写作 `(>=>)`，但两个记号的书写顺序相反：$g \ast_K f$ 就是`f >=> g`。`base` 的文档称 `(>=>)` 为 Kleisli 箭头"从左到右"的复合——`f >=> g`先算 `f`、再算 `g`：
+$$\eta \circ_{\mathrm K} f = f, \qquad f \circ_{\mathrm K} \eta = f, \qquad
+(h \circ_{\mathrm K} g) \circ_{\mathrm K} f = h \circ_{\mathrm K} (g \circ_{\mathrm K} f)$$
+
+证明只是逐项代入定义 9.2 与定义 9.3：两条恒等律对应定理 9.1 的两条单位律，结合律对应其结合律。换言之，"单子有单位与乘法"与"带效果函数构成范畴"是同一件事，只是换了一组运算的名字。
+
+**值一级的版本。** 若只关心效果、不关心上一步的值，可以把 $\triangleright$ 里的函数取成常值：
+
+$$x \gg y := x \triangleright (\lambda \_.\, y)$$
+
+$x$ 的值被丢掉，效果仍按顺序发生。这称为 **Kleisli 结合运算**；它的结合律同样来自单子的定律。
+
+**定理 9.3（$\gg$ 满足结合律）**：对任意 $x ：T a$、$y ：T b$、$z ：T c$，
+
+$$(x \gg y) \gg z = x \gg (y \gg z)$$
+
+### 9.2.3 Haskell 中的表示
+
+**对应关系。** $T$ 即类型构造子 `m`，$\eta$ 即 `return`，$\mu$ 即 `join`，$\triangleright$ 即 `>>=`，$\circ_{\mathrm K}$ 即 `(>=>)`，$\gg$ 即 `>>`。数学里的三条定律因此各有 Haskell 形式，下面逐条写出。
+
+**类型类。** `join` 与 `>>=` 互相定义（9.3.1 节），类型类里放 `return` 与 `>>=`：
+
+```haskell
+class Applicative m => Monad m where
+    return :: a -> m a
+    (>>=)  :: m a -> (a -> m b) -> m b
+```
+
+`return` 把一个值放进容器：`return 3 :: Maybe Int` 是 `Just 3`。`>>=` 把一个容器里的值交给下一步，下一步返回新的容器。
+
+💬 现行 `base` 中 `Monad` 的超类是 `Applicative`（自 GHC 7.10 起），`return` 定义为 `pure`。有了 `fmap` 与 `join :: m (m a) -> m a`，`>>=` 可以用 `m >>= f = join (fmap f m)` 定义——这正是定义 9.2。两条路完全等价（9.3.1 节）。
+
+**三条定律的 Haskell 形式。**
+
+左单位律（left identity）：`return a >>= f = f a`。放进容器的值原样交给 `f`，`return` 本身不产生任何副作用。
+
+右单位律（right identity）：`m >>= return = m`。把每一步的结果原样放回容器，等于什么都没做。
+
+结合律（associativity）：`(m >>= f) >>= g = m >>= (\x -> f x >>= g)`。先接 `f` 再接 `g`，与"把 `f`、`g` 串成一步再接"结果相同；括号只决定书写分组，不改变执行的顺序与结果。
+
+🦂 `return` 不是其它语言里的 `return` 语句。它不终止任何东西，也不"返回"到调用者；它只是把值放进容器。Haskell 函数的执行流由表达式决定，不由控制语句决定。
+
+**Kleisli 复合的代码形式。** $\circ_{\mathrm K}$ 写作 `(>=>)`，但书写顺序与数学记号相反：$g \circ_{\mathrm K} f$ 就是 `f >=> g`。`base` 的文档称 `(>=>)` 为 Kleisli 箭头"从左到右"的复合——`f >=> g` 先算 `f`、再算 `g`：
 
 ```haskell
 f >=> g = \x -> f x >>= g
 ```
 
-`f x` 的结果在容器里，`>>=` 把它取出交给 `g`，再放回容器。恒等态射是 `return`：
+`f x` 的结果在容器里，`>>=` 把它取出交给 `g`，再放回容器。恒等态射是 `return`，三条范畴公理因此写成：
 
 ```haskell
 return >=> f = f                    -- 左单位
@@ -114,39 +152,7 @@ f >=> return = f                    -- 右单位
 
 🦂 `a -> m b` 是一个函数，不是两步操作。它接收一个 `a`，返回一个装着 `b` 的容器；"产生效果"发生在函数执行时。把 Kleisli 态射想成"先算 `a` 再算 `m b`"会立刻丢掉复合的定义——复合是函数复合加 `>>=`，不是一个函数后面再跟一个容器。
 
-值一级也有对应的运算，称为 **Kleisli 结合运算**：
-
-$$x \gg y := x \triangleright (\lambda \_.\, y)$$
-
-丢掉 $x$ 的值，只保留效果（$x$ 的效果仍然发生）；Haskell 写作 `x >> y`。
-
-**定理 9.3（$\gg$ 满足结合律）**：对任意 $x \colon T a$、$y \colon T b$、$z \colon T c$，
-
-$$(x \gg y) \gg z = x \gg (y \gg z)$$
-
-### 9.2.3 Haskell 中的表示
-
-定义 9.1 在 Haskell 里的对应只有几行：$T$ 即类型构造子 `m`，$\eta$ 即 `return`，$\mu$ 即 `join`，定义 9.2 的 $\triangleright$ 即 `>>=`，$\ast_K$ 即 `(>=>)`，$\gg$ 即 `>>`。`join` 与 `>>=` 互相定义（9.3.1 节），类型类里因此放`return` 与 `>>=`：
-
-```haskell
-class Applicative m => Monad m where
-    return :: a -> m a
-    (>>=)  :: m a -> (a -> m b) -> m b
-```
-
-`return` 把一个值放进容器：`return 3 :: Maybe Int` 是 `Just 3`。`>>=` 把一个容器里的值交给下一步，下一步返回新的容器。三条等式翻译成 `>>=` 的语言：
-
-**左单位律（left identity）**：`return a >>= f = f a`。放进容器的值原样交给 `f`，`return` 本身不产生任何副作用。
-
-**右单位律（right identity）**：`m >>= return = m`。把每一步的结果原样放回容器，等于什么都没做。
-
-**结合律（associativity）**：`(m >>= f) >>= g = m >>= (\x -> f x >>= g)`。先接 `f` 再接 `g`，与"把 `f`、`g` 串成一步再接"结果相同；括号只决定书写分组，不改变执行的顺序与结果。
-
-🦂 `return` 不是其它语言里的 `return` 语句。它不终止任何东西，也不"返回"到调用者；它只是把值放进容器。Haskell 函数的执行流由表达式决定，不由控制语句决定。
-
-💬 现行 `base` 中 `Monad` 的超类是 `Applicative`（自 GHC 7.10 起），`return` 定义为 `pure`。第 8 章讲过：有了 `fmap` 与 `join :: m (m a) -> m a`，`>>=` 可以用`m >>= f = join (fmap f m)` 定义——这正是定义 9.2。两条路完全等价（9.3.1 节）。
-
-**例 9.1（do 记法）** `do` 块只是 `>>=` 链的语法糖，两条写法编译成同一个东西：
+**do 记法。** `do` 块只是 `>>=` 链的语法糖，两条写法编译成同一个东西：
 
 ```haskell
 pipelineBind t name =
@@ -210,7 +216,7 @@ pipelineBindDo t name = do
 
 `interdefinitionsHold` 在测试里为 `True`。互相构造与等价是两回事：代码只展示方向，等价性由定义逐项代入验证（代入过程即 β-归约，第 2 章）。
 
-**定理 9.4（三种定义等价）**：定义 9.1 的 $(T, \eta, \mu)$、9.2.3 节的`(return, >>=)`、9.2.2 节的 $\ast_K$ 三者互相确定：给出任何一个，另两个被唯一决定，且三条定律各自成立当且仅当其余两组成立。
+**定理 9.4（三种定义等价）**：定义 9.1 的 $(T, \eta, \mu)$、9.2.3 节的`(return, >>=)`、9.2.2 节的 $\circ_{\mathrm K}$ 三者互相确定：给出任何一个，另两个被唯一决定，且三条定律各自成立当且仅当其余两组成立。
 
 ### 9.3.2 自函子范畴中的幺半群
 
@@ -218,9 +224,9 @@ pipelineBindDo t name = do
 
 把定理展开：对象取**自函子**（**Hask** 到自身的函子），态射取**自然变换**（第 7 章）：得到自函子范畴。它的幺半结构取**函子复合** $T \circ T$ 与**恒等函子** $\mathrm{Id}$，而不是逐点的积。在这个范畴里读定义 9.1：单子的 `m` 是一个对象，$\eta$ 与$\mu$ 是两条自然变换，三条等式正是幺半群结构的要求。"单位"与"乘法"的命名由此而来。一个自函子配一对满足这三式的自然变换，就是一个单子。
 
-单子同时给出另一个范畴：以 $T$-代数为对象的 **Eilenberg–Moore 范畴**。$T$-代数由 $h \colon Ta \to a$ 给出，满足 $h \circ \eta = 1_a$ 与 $h \circ \mu = h \circ Th$；这两条正是"幺半对象作用于一个对象"的要求，本节的视角在其中得到严格表述。
+单子同时给出另一个范畴：以 $T$-代数为对象的 **Eilenberg–Moore 范畴**。$T$-代数由 $h ： Ta \to a$ 给出，满足 $h \circ \eta = 1_a$ 与 $h \circ \mu = h \circ Th$；这两条正是"幺半对象作用于一个对象"的要求，本节的视角在其中得到严格表述。
 
-📌 "单子是自函子范畴中的幺半群"里的"幺半群"是**幺半对象**（monoid object）的简称，不能读成"单子本身是一个幺半群"：幺半群的载体是集合，单子的载体是自函子，乘法的载体是自然变换。本书的"幺半群作用"视角也由此而来——幺半群作用于集合的结构（元素乘载体、单位不动）搬到自函子范畴：`T` 是幺半对象，作用的对象是类型；在 $T$-代数$h \colon Ta \to a$ 里，`h` 才是作用：$h \circ \eta = 1_a$ 是单位作用，$h \circ \mu = h \circ Th$ 是作用与乘法的相容。这个类比帮助记忆三条定律，但它不是标准术语；作为数学断言使用时须经过幺半范畴的形式化。
+📌 "单子是自函子范畴中的幺半群"里的"幺半群"是**幺半对象**（monoid object）的简称，不能读成"单子本身是一个幺半群"：幺半群的载体是集合，单子的载体是自函子，乘法的载体是自然变换。本书的"幺半群作用"视角也由此而来——幺半群作用于集合的结构（元素乘载体、单位不动）搬到自函子范畴：`T` 是幺半对象，作用的对象是类型；在 $T$-代数$h ： Ta \to a$ 里，`h` 才是作用：$h \circ \eta = 1_a$ 是单位作用，$h \circ \mu = h \circ Th$ 是作用与乘法的相容。这个类比帮助记忆三条定律，但它不是标准术语；作为数学断言使用时须经过幺半范畴的形式化。
 
 ## 9.4 实例巡礼
 
