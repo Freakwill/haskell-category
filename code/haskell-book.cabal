@@ -15,6 +15,7 @@ library
                       Ch01.Tour
                       Ch02.Functions
                       Ch03.ADT
+                      Ch03.Typed
                       Ch04.TypeClass
                       Ch05.Category
                       Ch06.Hask

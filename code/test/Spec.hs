@@ -10,6 +10,7 @@ import           Ch01.Basics
 import           Ch01.Tour           (Expr (..), demoExpr, eval, firstFive, pretty, squaresOf)
 import           Ch02.Functions
 import           Ch03.ADT
+import qualified Ch03.Typed         as L3
 import qualified Ch04.TypeClass     as TC
 import           Ch05.Category
 import           Ch06.Hask          (lawsHoldOn, etaCounterexample)
@@ -493,4 +494,14 @@ main = hspec $ do
 
     it "响应带 Content-Length" $
       BS.isInfixOf (BS.pack "Content-Length: 3") (S15.renderResponse 200 "ok\n") `shouldBe` True
+
+  describe "Ch03 简单类型 λ 演算" $ do
+    it "SKK 在整数上等于 I" $
+      L3.skk (5 :: Int) `shouldBe` 5
+
+    it "K 保留第一个参数" $
+      L3.k 'a' 'b' `shouldBe` 'a'
+
+    it "S 分发同一个参数" $
+      L3.s (+) (* 2) 3 `shouldBe` 9
 

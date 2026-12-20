@@ -236,6 +236,7 @@ TABLE_CAPTIONS = {
     "ch03": [
         ("tab:3-1", "元组加标签、类层次与 data 的对照", "footnotesize"),
         ("tab:3-2", "各语言表达和的机制", "scriptsize"),
+        ("tab:3-3", "五类类型的引入与消去规则", "footnotesize"),
     ],
     "ch04": [
         ("tab:4-1", "Python 三种写法的对照", "small"),

@@ -250,6 +250,8 @@ Rate 被拒绝: Rate 没有定义 combine
 C++ 用模板加 **concepts**（C++20）：约束写成编译期的谓词，只要类型具备满足签名的操作就通过，不需要在任何地方声明实例。
 
 ```cpp
+#include <concepts>
+
 template <class T>
 concept Combinable = requires(T a, T b) { { a.combine(b) } -> std::same_as<T>; };
 
@@ -275,7 +277,7 @@ func Sum[T Number](xs []T) T {
 
 `~int` 表示"底层类型是 `int` 的所有类型"。`+` 之所以可用，是因为类型集合里每个类型都支持它。Go 没有高阶类型，`Container f` 这样的约束写不出来。
 
-Nim 的 concepts 与 C++ 同类，写法更接近"要求一段代码能通过类型检查"：
+Nim 的 concepts 与 C++ 同类，写法更接近"要求一段代码能通过类型检查"（Nim 把 concepts 列在实验特性手册里，语法可能变动）：
 
 ```nim
 type Combinable = concept x, y
@@ -410,13 +412,17 @@ replicate : ∀ {A : Set} → (n : Nat) → A → Vec A n
 
 ### 4.5.2 细化类型
 
-**细化类型**（refinement type）在既有类型上加谓词，检查交给 SMT 求解器：
+**细化类型**（refinement type）在既有类型上加一个谓词，检查交给 SMT 求解器。本书指的代表是 **Liquid Haskell**——它不是另一门语言，而是 Haskell 的**注释式扩展**：细化写进 `{-@ ... @-}` 注释，由 Liquid Haskell 在编译期求解。一个完整例子：
 
 ```haskell
-{-@ divide :: Int -> {d : Int | d /= 0} -> Int @-}
+{-@ safeHead :: {xs : [a] | len xs > 0} -> a @-}
+safeHead :: [a] -> a
+safeHead (x : _) = x
 ```
 
-能归入可判定片段的约束自动通过，归不进去的拒绝。它与本章的类约束有共同点：签名承担更多信息，检查在编译期完成。区别在证据来源——类约束的证据是实例，细化类型的证据由求解器搜索。
+`safeHead` 的 Haskell 类型仍是 `[a] -> a`，但注释要求调用点给出"长度大于零"的证据：`safeHead []` 被拒绝，`head` 的普通类型管不住这件事。求解是双向的：能归入可判定片段的约束自动通过，归不进去的拒绝，或要求更细的注释。（示例依 Liquid Haskell 官方教程；本机未安装，未实测。）
+
+🦂 细化类型改的是**证据来源**，不是"类型更强"这句空话：类约束的证据是实例（4.4.1 节），细化类型的证据由求解器搜索。同一思路还见于 F* 与 Dafny（同样用 SMT）；TypeScript 的 narrowing 只是控制流收窄，与细化类型不是同一物。
 
 ### 4.5.3 资源、效果与渐进
 
